@@ -57,7 +57,7 @@ Live BRM is production. Ask before each run. Account-info responses carry contac
 
 ## Command log
 
-Every command run for a ticket goes into `commands.md` in that ticket's working directory (aws-cli, gh, curl, sbt, git, filesystem operations, and any other command).
+Every command run for a ticket goes into `commands.md` in that ticket's working directory (aws-cli, gh, curl, sbt, filesystem operations, and any other command), except routine Git commands (`git add`, `git commit`, `git checkout`, `git push`, `git pull`), which are not recorded.
 
 - One entry per command: a one-line purpose, then the command in a fenced `bash` block.
 - User-specific data is extracted to a shell variable defined at the top of the entry or file, and the command uses the variable. This covers account ids, ARNs, hostnames, resource and table names, ticket and PR numbers, radio ids, account numbers, emails, and paths that contain a username.

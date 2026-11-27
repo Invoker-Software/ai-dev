@@ -34,6 +34,24 @@ Dev has, among others: `atlas-bridge`, `quote-service`, `gapa-service`, `geo-ser
 trust store. Without `-k` you get exit 60 / "self signed certificate in certificate chain", which
 looks like a network problem but isn't.
 
+The chain is `SXMCloud Root CA` → `SXMCloud Sub CA <region>` → the service cert. The official files
+are in `<ghe-host>/platform-eng/.sde` under `lib/pysde_core/cert_doctor/ca-certs/`
+(`SXMCloud_Root_CA.crt`, `SXMCloud_Intermediate_<region>_CA.crt`); fingerprints match the chain the
+ALB presents (verified 2026-11-26 for <region>). Fetch with
+`gh api --hostname <ghe-host> -H 'Accept: application/vnd.github.raw' repos/platform-eng/.sde/contents/<path>`.
+
+- **curl without `-k`**: `curl --cacert <root>.crt` after concatenating root and sub CA into one file.
+- **JVM clients** (sbt `smoke/test`, anything using blaze or the AWS SDK async client) have no `-k`
+  and fail every request with `PKIX path building failed`. Fix: `sde cert copy --java`, which
+  imports the CAs into `${JAVA_HOME}/lib/security/cacerts`. A JDK upgrade (for example a Homebrew
+  `openjdk` bump) replaces that file and removes the CAs, so repeat the command after an upgrade.
+  `sde cert doctor --java` confirms the JDK trusts the chain.
+- **Without touching the JDK**: build a separate truststore as a copy of the JDK `cacerts` plus the
+  root and sub CA (`keytool -importcert`), and pass
+  `JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=<p12> -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12"`.
+  A truststore holding only the SXM CAs breaks the Secrets Manager call (AWS CA missing), so the
+  copy of `cacerts` is required. Keep the truststore out of version control.
+
 ## 2. Path prefix — the part nobody guesses
 
 The Smithy `@http` URI in api-registry is **not** the deployed path. Two prefixes are prepended:
@@ -109,6 +127,13 @@ Two maps inside:
 - **`clientKeys`** — `target service → key`, used by *this* service for its own outbound calls. Not
   useful for calling in.
 
+A caller's own secret works the other way round: in
+`arn:aws:secretsmanager:<region>:<account-id>:secret:<caller>-api-keys-v3`,
+`clientKeys["geo-service"]` is the key the e2e/smoke callers present to geo-service, and it
+authenticates against `/public` and `/internal` (including `/internal/v1/admin/...`) on dev
+(verified 2026-11-26). Read it into a variable without printing:
+`KEY=$(aws secretsmanager get-secret-value ... --query SecretString --output text | python3 -I -c 'import sys,json;print(json.loads(sys.stdin.read())["clientKeys"]["geo-service"])')`.
+
 Callers often have two entries, `<name>` and `<name>~P`. Use the **unsuffixed** one; the `~P`
 variant does not authenticate in dev.
 
@@ -154,6 +179,21 @@ curl -sk "https://gapa-service.<region>.<internal-domain>/public/v1/subscription
   -H "x-sxm-api-key: $KEY" \
   -H 'sourceName: SIERRA' -H 'transactionId: dev-probe-1' -H 'country: US'
 ```
+
+**geo-service — new-account offers** (`@apiPublic`, version `v2`; required headers `sourceName`,
+`transactionId`, `sessionId`, `country` = `US` or `CANADA`; add `x-sxm-geo-strategy-version: N` to
+serve a Canada request from stored strategy version N, echoed in the response header only when N
+served it; a missing version returns 400 with invalid field `strategyVersion`):
+
+```bash
+curl -sk -D - -X POST 'https://geo-service.<region>.<internal-domain>/public/v2/offers/agent/new-account' \
+  -H "x-sxm-api-key: $KEY" -H 'content-type: application/json' \
+  -H 'sourceName: GEOTEST' -H 'transactionId: GEOTEST-probe' -H 'sessionId: GEOTEST-probe' -H 'country: CANADA' \
+  -d '{"serviceType":"SATELLITE","channel":"VOICE"}'
+```
+
+Deployed version: `curl -sk https://geo-service.<region>.<internal-domain>/internal/meta/version`
+(`version` is the git sha of the running build).
 
 ## 6. Finding test data in dev
 

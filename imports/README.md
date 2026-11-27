@@ -4,6 +4,13 @@ The 2026-11-16 import contains 28 custom skill packages and preserves the four
 packages already owned by ai-dev. All 32 packages live in `claude/skills/`;
 the existing installer discovers their `SKILL.md` files and support files.
 
+The 2026-11-27 refresh updates five files across three packages from their
+recorded primary sources: `pr-description`, `setup-x-workspace`, and
+`sxm-service-call`. The changes cover PR writing, routine Git command-log
+exclusions, service certificate trust, and geo-service requests. Package
+classification is unchanged. The inventory records current hashes and the
+refresh date; the original import date remains available.
+
 Only skills without a known public upstream were selected. Sources include
 custom global Claude and Codex skills, private SiriusXM work repositories,
 and the private SiriusXM plugin marketplace. Standalone custom skills were

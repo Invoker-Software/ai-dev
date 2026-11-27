@@ -198,8 +198,9 @@
       ],
       "destination": "claude/skills/pr-description",
       "files": {
-        "SKILL.md": "ce34a0d580905953a76f70a1619974c9737ea3ef44be41cf25efe8e74f4ae1a5"
-      }
+        "SKILL.md": "63d1cb3e1d8d7283fd9b400778f84d0e0dc1f7875bf922f43fcec1ba02eeda76"
+      },
+      "last_refreshed": "2026-11-27"
     },
     {
       "name": "setup-x-workspace",
@@ -213,10 +214,11 @@
         "SKILL.md": "a1e6e3d025656ebea936c770394b7bad23683aa33f750b3dbf825640e0ffd32a",
         "agents/openai.yaml": "43913fb67fce2822d0de6e0674660ecad30083d4354547cb1ab15b62526b6462",
         "assets/working-preferences.md": "4189e6bf19617ae8ac227fce883dbffd54e44bfd75ac2ac7ef2b5a302f3d6eeb",
-        "assets/workspace-rules.md": "fb82335ff94b34a06d6df7c31e77d137d2734b5215bb37dd2cf978a60e072c84",
-        "assets/x-quote-AGENTS.md": "af85042f7ef70d1a3c233f95b77bd9e56faaa9742252d185509e9026e387e65e",
-        "assets/x-quote-CLAUDE.md": "af85042f7ef70d1a3c233f95b77bd9e56faaa9742252d185509e9026e387e65e"
-      }
+        "assets/workspace-rules.md": "d4d0ab2cf4a126be218fd91a8fb3b3d1f12830ac8ed116012193bb9731eb1725",
+        "assets/x-quote-AGENTS.md": "f0a435696a00e85f8d510b441f4145f7291e5c9079f0d80aeda8b3cd9e81036b",
+        "assets/x-quote-CLAUDE.md": "f0a435696a00e85f8d510b441f4145f7291e5c9079f0d80aeda8b3cd9e81036b"
+      },
+      "last_refreshed": "2026-11-27"
     },
     {
       "name": "smithy-docs-navigator",
@@ -445,8 +447,9 @@
       ],
       "destination": "claude/skills/sxm-service-call",
       "files": {
-        "SKILL.md": "e86805ab4e2abdf19168a25280f801c5dd722daaa140c19c1e0cf7487b66d7db"
-      }
+        "SKILL.md": "62621ebd2edf03852b5bf6d7ed8f5fda6766a3722a2d51f9a9a84a85ebbc6c10"
+      },
+      "last_refreshed": "2026-11-27"
     },
     {
       "name": "sxm-service-deployment",
@@ -493,5 +496,6 @@
       "destination": "rules/codex/AGENTS.md",
       "sha256": "f29328796ab59294ef502e0b409f4826674ec320072d23cd7bc06143cdaaee49"
     }
-  ]
+  ],
+  "last_refreshed": "2026-11-27"
 }

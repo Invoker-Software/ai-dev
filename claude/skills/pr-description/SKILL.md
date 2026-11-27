@@ -40,6 +40,10 @@ never more than eight sentences total. No code, no identifiers from the diff, no
 Leave out anything another section already carries. If the reload, migration, or follow-up is
 described under Not included, do not also mention it here. Do not describe test-fixture mechanics.
 
+For a new feature there is no issue or triggering case. Write one paragraph of 3 to 5 sentences: the
+gap in one sentence, then what the PR adds. Do not justify the feature with the old workflow
+(missing tooling, credentials, manual steps) and do not list what the diff touches.
+
 ### Testing
 
 Only testing a reviewer could not assume. Bullets, no sub-headers, no lead-in sentence.
@@ -55,10 +59,11 @@ Format each bullet as: `` `<input>` - <reference system> returns <figure>. <what
 
 ### Notes
 
-Everything else worth a reviewer's attention. Each note opens with a bold lead-in, then prose.
+Everything else worth a reviewer's attention. Each note is its own paragraph and opens with a plain
+lead-in, then prose. No bold or any other emphasis on the lead-in.
 
-Both lead-in forms are fine — a bold complete sentence ending in a period, or a bold fragment
-followed by a colon. Pick whichever reads plainly for the note.
+Both lead-in forms are fine - a complete sentence ending in a period, or a fragment followed by a
+colon. Pick whichever reads plainly for the note.
 
 What belongs here:
 
@@ -67,6 +72,11 @@ What belongs here:
 - A workaround or an extra manual step the change forces on whoever deploys it.
 - A separate defect spotted while working on this one.
 - Why the tests are shaped the way they are, when that is not obvious.
+
+Each note states the behavior and stops. Keep it to 1 to 3 sentences. Do not explain the mechanism
+behind it, derive its consequences, name the config or infrastructure that causes it, or add
+caveats about edge cases. Three or four notes is typical; cut the rest. Pending version pins, SMS or
+other non-checks, and follow-up reminders are not Notes unless the reviewer must act on them.
 
 What does not belong here:
 
@@ -78,10 +88,15 @@ What does not belong here:
 
 ### Not included
 
-Work deliberately left out, and what blocks it. One short paragraph.
+Work deliberately left out, and what blocks it. One short paragraph. Omit the section when nothing
+was cut that a reviewer would expect to see. Do not list features the PR never set out to add.
 
 ## Wording
 
+- **No text formatting except code.** The PR body uses no bold, italic, strikethrough, underline,
+  blockquote, table, emoji or horizontal rule. Inline code (backticks) and code blocks are the only
+  allowed formatting. The section headings and the bullets the sections call for are structure, not
+  emphasis, and stay.
 - **Hyphen, never an em dash.** Write `-` where a dash is needed. This applies inside prose,
   bullets and headings.
 - **No hard wrapping.** One line per paragraph and per bullet, however long. Do not wrap at 80, 95
@@ -104,6 +119,7 @@ Work deliberately left out, and what blocks it. One short paragraph.
 - Reread every Notes bullet and ask whether a reviewer with only the diff and the PR body can act
   on it. Cut the ones that need a file they cannot see.
 - Check no em dash survived.
+- Check no bold, italic or other emphasis survived. Only backticks and code blocks remain.
 - Say plainly that no PR was created and give the file path.
 
 ## Worked example
@@ -131,11 +147,11 @@ Across the full catalogue this changes 524 component rows on 510 plans: 287 reco
 
 ## Notes
 
-**The rule predates this codebase.** The same unconditional linked-rate selection exists in the abandoned Go extractor, so this was inherited in the port rather than introduced by it.
+The rule predates this codebase. The same unconditional linked-rate selection exists in the abandoned Go extractor, so this was inherited in the port rather than introduced by it.
 
-**Savings figures go down on 284 plans, and that is the defect clearing.** Savings are computed as a reference amount minus the plan's own total. With the components zeroed the total was zero, so the entire reference amount was being reported as a discount. One plan was going out as costing 0.00 while claiming a saving of 132.24. After the change it costs 132.24 and claims nothing.
+Savings figures go down on 284 plans, and that is the defect clearing. Savings are computed as a reference amount minus the plan's own total. With the components zeroed the total was zero, so the entire reference amount was being reported as a discount. One plan was going out as costing 0.00 while claiming a saving of 132.24. After the change it costs 132.24 and claims nothing.
 
-**A separate defect was found**: The extractor treats every `SXIR` deal as linked, but QQ only applies the linked rate when the plan also carries a satellite deal alongside it. 29 standalone streaming plans therefore get the wrong rate and, because the two rates carry different GL ids, the wrong MRF percentage - 19.98% where QQ uses 8.8%.
+A separate defect was found: The extractor treats every `SXIR` deal as linked, but QQ only applies the linked rate when the plan also carries a satellite deal alongside it. 29 standalone streaming plans therefore get the wrong rate and, because the two rates carry different GL ids, the wrong MRF percentage - 19.98% where QQ uses 8.8%.
 
 ## Not included
 
@@ -150,7 +166,7 @@ The first draft of it was longer. Each removal is a rule above in practice:
   sentence on the new error type, a sentence on regenerating the test fixture, and a closing
   sentence about the config table not being reloaded. The first two are detail the diff carries, the
   third is fixture mechanics, and the fourth is what Not included is for.
-- Testing lost its lead-in sentence, its bold sub-headers, a bullet about a full-catalogue dry run,
+- Testing lost its lead-in sentence, its sub-headers, a bullet about a full-catalogue dry run,
   a bullet about replaying both outputs through the service's own arithmetic, and a paragraph on the
   Docker-backed suites that were not run.
 - Notes lost a bullet about an unrelated stale field in the committed snapshot and a bullet
