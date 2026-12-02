@@ -1,0 +1,4 @@
+interface:
+  display_name: "Maintain PR Locally"
+  short_description: "Merge the base branch and fix PR review feedback locally"
+  default_prompt: "Use $iswi-maintain-pr with this PR link to merge the latest base branch and address reviewer feedback locally."

@@ -136,6 +136,18 @@
       }
     },
     {
+      "name": "iswi-maintain-pr",
+      "disposition": "authored",
+      "source": "~/.codex/skills/iswi-maintain-pr",
+      "other_local_sources": [],
+      "destination": "claude/skills/iswi-maintain-pr",
+      "files": {
+        "SKILL.md": "69d2f37ef7222c08ef7791bb4f0c6fdb9d5d2b0a7877743531483270a3288740",
+        "agents/openai.yaml": "6a97a06fc7e09e128c769042c2913deb464e2f6c3925a5ab3ce7b76deabc2c7a"
+      },
+      "added": "2026-12-02"
+    },
+    {
       "name": "iswi-pickup-todo",
       "disposition": "imported",
       "source": "~/.claude/skills/iswi-pickup-todo",

@@ -31,7 +31,7 @@ No package, repository, workflow, or configuration is uploaded by setup.
 
 | Profile | Default skills and preferences |
 |---|---|
-| `general` | Code-graph query/setup, history amendment, work summaries, PR descriptions, and general working preferences. Claude also receives the adhoc task skill and its native agents. |
+| `general` | Code-graph query/setup, history amendment, local PR maintenance, work summaries, PR descriptions, and general working preferences. Claude also receives the adhoc task skill and its native agents. |
 | `siriusxm` | Everything in `general`, plus service and infrastructure workflows, AWS authentication, live-service guidance, CDK dependency fixes, API registry and Smithy guidance, on-call reports, ticket pickup, workspace setup, and SiriusXM conventions. |
 
 The explicit catalog is in [install/profiles.json](install/profiles.json).
@@ -43,6 +43,11 @@ delegation. Claude-only adhoc agents are excluded from Codex.
 The workspace setup skill is SiriusXM-specific because its bundled
 reference snapshots contain quote-service conventions. The general profile
 does not copy those templates or any enterprise skill package.
+
+For local PR maintenance, invoke `/iswi-maintain-pr <PR-URL>` in Claude or
+`$iswi-maintain-pr <PR-URL>` in Codex. The skill fetches the PR and its
+main/master base, merges the base into the local PR branch, and addresses
+reviewer feedback locally. It does not push changes or write to GitHub.
 
 Three specialized skills require explicit selection:
 
@@ -105,6 +110,9 @@ separately. Some SiriusXM skills additionally require private repositories,
 corporate connectivity, or Datadog MCP tools. Read a skill's prerequisites
 before invoking it. Skills remain subject to the project's instructions and
 publishing boundary.
+
+PR maintenance requires authenticated read access to the PR through a
+GitHub connector or `gh`, plus Git access to its base and head refs.
 
 Start or refresh your assistant session after setup. Personal and managed
 skills outside the project can still be loaded by the runtime; project

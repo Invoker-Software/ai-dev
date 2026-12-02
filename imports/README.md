@@ -1,7 +1,7 @@
 # Local skill import
 
 The 2026-11-16 import contains 28 custom skill packages and preserves the four
-packages already owned by ai-dev. All 32 packages live in `claude/skills/`;
+packages already owned by ai-dev. Those 32 packages live in `claude/skills/`;
 the existing installer discovers their `SKILL.md` files and support files.
 
 The 2026-11-27 refresh updates five files across three packages from their
@@ -10,6 +10,10 @@ recorded primary sources: `pr-description`, `setup-x-workspace`, and
 exclusions, service certificate trust, and geo-service requests. Package
 classification is unchanged. The inventory records current hashes and the
 refresh date; the original import date remains available.
+
+On 2026-12-02, the newly authored `iswi-maintain-pr` skill was added to the
+general profile for Claude and Codex, bringing the library to 33 packages.
+Its matching discoverable Codex copy is recorded as its local source.
 
 Only skills without a known public upstream were selected. Sources include
 custom global Claude and Codex skills, private SiriusXM work repositories,

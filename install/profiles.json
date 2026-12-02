@@ -4,6 +4,7 @@
     "codebase-memory",
     "codebase-memory-setup",
     "iswi-amend-history-with-diff",
+    "iswi-maintain-pr",
     "iswi-write-work-summary",
     "pr-description"
   ],
