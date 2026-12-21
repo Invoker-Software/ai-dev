@@ -53,8 +53,8 @@ can still be against the wrong account.
 
 ## Refresh an expired profile
 
-`okta-aws-cli` can open a browser, so **the developer runs it, not you.** Hand them the command; do not automate
-the browser step.
+The login can open a browser, so **the developer runs it, not you.** Hand them the command; do not automate the
+browser step.
 
 Back up the credentials file first. `--write-aws-credentials` can remove comments and formatting, and all profiles
 share one file:
@@ -63,6 +63,15 @@ share one file:
 cp -p ~/.aws/credentials ~/.aws/credentials.bak-$(date +%Y%m%d-%H%M%S)
 ```
 
+For the dev profile, on macOS and Linux:
+
+```
+! sde login -ad
+```
+
+This also fetches an Artifactory token (`-a`) and logs in to Docker (`-d`). For the test and prod profiles, or when
+`sde` is not installed:
+
 ```
 ! okta-aws-cli --profile <profile>
 ```
@@ -70,7 +79,7 @@ cp -p ~/.aws/credentials ~/.aws/credentials.bak-$(date +%Y%m%d-%H%M%S)
 The profile's `~/.okta/okta.yaml` block supplies every other argument. Refreshing one profile does not refresh the
 others.
 
-If the command fails with `Error: missing flags: --org-domain --oidc-client-id`, the profile has no block in
+If `okta-aws-cli` fails with `Error: missing flags: --org-domain --oidc-client-id`, the profile has no block in
 `~/.okta/okta.yaml`. Back the file up with `cp -p`, then restore the block from a backup or from the values above. Confirm the values with the developer. They can also be passed as flags:
 
 ```
