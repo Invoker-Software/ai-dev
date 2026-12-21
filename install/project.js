@@ -5,6 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { parseArgs } = require('node:util');
 const catalog = require('./profiles.json');
+const { VALUES_MARKER, NO_VALUES } = require('./values.js');
 
 const PACKAGE_ROOT = path.join(__dirname, '..');
 const START = '<!-- ai-dev:preferences:start -->';
@@ -207,6 +208,10 @@ function planProject(options) {
         let content = fs.readFileSync(file);
         if (content.includes('@@CLAUDE_CONFIG_DIR@@')) {
           content = Buffer.from(content.toString('utf8').replaceAll('@@CLAUDE_CONFIG_DIR@@', prefix));
+        }
+        // A project can be committed and shared, so its copies never hold the values.
+        if (content.includes(VALUES_MARKER)) {
+          content = Buffer.from(content.toString('utf8').replaceAll(VALUES_MARKER, NO_VALUES));
         }
         desired.set(`${prefix}/skills/${skill}/${relative}`, content);
       }

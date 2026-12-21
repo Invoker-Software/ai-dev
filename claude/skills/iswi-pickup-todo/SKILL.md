@@ -57,6 +57,8 @@ Use the `sxm-service-call` skill for host, key and headers. Start with `/interna
 
 Access: `ECOM-xxxxx/qq-access-notes.md` and `ECOM-xxxxx/mrd-savings-finding.md`.
 
+@@AI_DEV_VALUES@@
+
 Account and machine specific values are in `~/.config/ai-dev/values.json`, created by the ai-dev installer. Read
 one by its key:
 

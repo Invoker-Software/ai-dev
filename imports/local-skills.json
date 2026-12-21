@@ -48,7 +48,7 @@
       ],
       "destination": "claude/skills/aws-auth",
       "files": {
-        "SKILL.md": "743ec0dffef843bbdd01861278e9eb2e39b5a695df105db0a84d8a67d15cfbe2"
+        "SKILL.md": "f77e83f98f8ce459a28031aa64f884393396423de103d65c5bff3818ced53a40"
       },
       "last_refreshed": "2026-12-20"
     },
@@ -158,7 +158,7 @@
       ],
       "destination": "claude/skills/iswi-pickup-todo",
       "files": {
-        "SKILL.md": "cf4d904975a06f8595c65fb6841a6e50b9e40063af4e2d2d466e1b7855ebd34e"
+        "SKILL.md": "2de66c1d2e27e2c70744f3192ef6416ad19368d3301a07522d84178ed01b426b"
       }
     },
     {
@@ -224,7 +224,7 @@
       ],
       "destination": "claude/skills/setup-x-workspace",
       "files": {
-        "SKILL.md": "5ca96578fc7478efbb867d7ac6d1046b613d2f9e1d667371cfd44d1d89a6632b",
+        "SKILL.md": "91a0a9accbb4991fa6d492b4bda5063842b6186f024d0d465c25c9a9d6ca2d0d",
         "agents/openai.yaml": "43913fb67fce2822d0de6e0674660ecad30083d4354547cb1ab15b62526b6462",
         "assets/working-preferences.md": "4189e6bf19617ae8ac227fce883dbffd54e44bfd75ac2ac7ef2b5a302f3d6eeb",
         "assets/workspace-rules.md": "389bdb4be50437d8df7063a7c6e0add1a5a27591f9584e84a97e96096902637b",
@@ -351,7 +351,7 @@
       ],
       "destination": "claude/skills/sxm-dependency-pr-loop",
       "files": {
-        "SKILL.md": "067def24fb12a4e02d8515c40338725702caef422312b74e2d3bd1d4996499d3"
+        "SKILL.md": "7c12abc9735b3285e386b1740a2562a2fd35fbf5301e08e01d7845140b059b15"
       }
     },
     {
@@ -413,7 +413,7 @@
       ],
       "destination": "claude/skills/sxm-release-and-deploy",
       "files": {
-        "SKILL.md": "4d3fc8c17253fdca39a4457e9a1181da8e53be02e1bbd213f66fd9d7b9a3536b"
+        "SKILL.md": "4c6c11861407bd39f7b829f576501471f6f67d3fdf8c01b8ed7fbccbdcc4a234"
       }
     },
     {
@@ -460,7 +460,7 @@
       ],
       "destination": "claude/skills/sxm-service-call",
       "files": {
-        "SKILL.md": "59660d756eb5e6866815b4df9fffd05415c842c8cd94394e00e5c7f471d273fa"
+        "SKILL.md": "3c7b9fa2b37255b009b1fdaf5c468b6338b477fbd31ff7c9579f23caee3dbb54"
       },
       "last_refreshed": "2026-12-20"
     },

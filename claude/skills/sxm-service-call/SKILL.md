@@ -12,6 +12,8 @@ None of them can be read off the Smithy model alone.
 Requires the corporate VPN. Pair with the `aws-auth` skill — every `aws` call below needs
 `--profile` passed explicitly.
 
+@@AI_DEV_VALUES@@
+
 Account and machine specific values are in `~/.config/ai-dev/values.json`, created by the ai-dev installer. Read
 one by its key:
 

@@ -5,6 +5,8 @@ description: Refresh and verify AWS credentials issued through Okta SAML federat
 
 # AWS auth
 
+@@AI_DEV_VALUES@@
+
 Account and machine specific values are in `~/.config/ai-dev/values.json`, created by the ai-dev installer. Read
 one by its key:
 

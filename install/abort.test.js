@@ -307,3 +307,38 @@ test('an unknown profile, an unknown skill, and a siriusxm skill under general a
     assert.deepStrictEqual(fs.readdirSync(dir), ['.claude.json']);
   }
 });
+
+test('installed skills contain the values from the values file; project copies do not', async (t) => {
+  const dir = makeCfgDir();
+  const project = makeCfgDir();
+  const okta = path.join(dir, 'okta-home');
+  const originalHome = process.env.HOME;
+  t.after(() => {
+    process.env.HOME = originalHome;
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(project, { recursive: true, force: true });
+  });
+  process.env.HOME = okta;
+  fs.mkdirSync(path.join(okta, '.okta'), { recursive: true });
+  fs.writeFileSync(
+    path.join(okta, '.okta', 'okta.yaml'),
+    'awscli:\n  profiles:\n    example-dev:\n      org-domain: "id.example.test"\n      oidc-client-id: "client-$&-1"\n'
+  );
+
+  const { error } = await runMain([dir, '--profile', 'siriusxm']);
+  assert.strictEqual(error, null);
+  const skill = fs.readFileSync(path.join(dir, 'skills', 'aws-auth', 'SKILL.md'), 'utf8');
+  assert.ok(skill.includes('- `stages.dev.profile`: `example-dev`'));
+  assert.ok(skill.includes('- `org_domain`: `id.example.test`'));
+  assert.ok(skill.includes('- `oidc_client_id`: `client-$&-1`'));
+  assert.ok(!skill.includes('`ops_dir`:'), 'only keys the skill names are written');
+  for (const name of installedSkills(dir)) {
+    const text = fs.readFileSync(path.join(dir, 'skills', name, 'SKILL.md'), 'utf8');
+    assert.ok(!text.includes('@@AI_DEV_VALUES@@'), name);
+  }
+
+  await runMain(['init', project, '--profile', 'siriusxm']);
+  const copy = fs.readFileSync(path.join(project, '.claude', 'skills', 'aws-auth', 'SKILL.md'), 'utf8');
+  assert.ok(copy.includes('No values are written in this copy.'));
+  assert.ok(!copy.includes('example-dev') && !copy.includes('@@AI_DEV_VALUES@@'));
+});

@@ -5,6 +5,9 @@ const path = require('node:path');
 const os = require('node:os');
 const readline = require('node:readline/promises');
 
+const VALUES_MARKER = '@@AI_DEV_VALUES@@';
+const NO_VALUES = 'No values are written in this copy. Read them from the file named below.';
+
 /**
  * Every value a skill may read, as a dotted path into values.json.
  * Identifiers only: never add an API key, password, or token here.
@@ -228,6 +231,29 @@ async function writeValuesFile(valuesPath, options = {}) {
 }
 
 /**
+ * Replace the `@@AI_DEV_VALUES@@` marker in a skill with the set values of
+ * every key that skill names, so an installed copy needs no lookup.
+ * @param {string} text
+ * @returns {string}
+ */
+function renderValues(text) {
+  if (!text.includes(VALUES_MARKER)) return text;
+  const valuesPath = resolveValuesPath();
+  const values = fs.existsSync(valuesPath) ? JSON.parse(fs.readFileSync(valuesPath, 'utf8')) : {};
+  const lines = Object.keys(VALUE_KEYS)
+    .filter((key) => {
+      const generic = key.replace(/^stages\.\w+\./, 'stages.<stage>.');
+      return [`\`${key}\``, `\`${generic}\``, `jq -r .${key}`].some((name) => text.includes(name));
+    })
+    .filter((key) => getValue(values, key))
+    .map((key) => `- \`${key}\`: \`${getValue(values, key)}\``);
+  const block = lines.length
+    ? `Values on this machine, written by the installer. Use them directly; read the file only for a key not listed:\n\n${lines.join('\n')}`
+    : NO_VALUES;
+  return text.replaceAll(VALUES_MARKER, () => block);
+}
+
+/**
  * Run the collection against the real home directory, prompting only on a
  * terminal.
  * @param {boolean} dryRun
@@ -248,6 +274,9 @@ async function runValues(dryRun) {
 }
 
 module.exports = {
+  VALUES_MARKER,
+  NO_VALUES,
+  renderValues,
   VALUE_KEYS,
   resolveValuesPath,
   parseOktaProfiles,

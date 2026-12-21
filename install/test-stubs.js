@@ -14,4 +14,6 @@ fs.writeFileSync(
   { mode: 0o755 }
 );
 process.env.PATH = `${dir}${path.delimiter}${process.env.PATH}`;
+// Deploys must not read the developer's real values file.
+process.env.AI_DEV_VALUES = path.join(dir, 'values.json');
 process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));

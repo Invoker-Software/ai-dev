@@ -6,6 +6,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { parseArgs } = require('node:util');
 const childProcess = require('node:child_process');
+const { VALUES_MARKER, renderValues } = require('./values.js');
 
 const PLACEHOLDER = '@@CLAUDE_CONFIG_DIR@@';
 const CODEBASE_MEMORY_VERSION_FLOOR = '0.10.8';
@@ -302,7 +303,10 @@ function substitute(buffer, cfgDirAbs) {
  */
 function deployFile(src, dest, cfgDirAbs, dryRun) {
   const srcBuf = fs.readFileSync(src);
-  const substituted = substitute(srcBuf, cfgDirAbs);
+  let substituted = substitute(srcBuf, cfgDirAbs);
+  if (substituted.includes(VALUES_MARKER)) {
+    substituted = Buffer.from(renderValues(substituted.toString('utf8')), 'utf8');
+  }
 
   if (fs.existsSync(dest)) {
     const destBuf = fs.readFileSync(dest);
@@ -1010,8 +1014,8 @@ async function main() {
         '  This installer indexes nothing: run the codebase-memory-setup skill once per repository you want indexed.\n' +
         '  Also writes/merges an agent_tools grant into ~/.gsd/defaults.json (or\n' +
         '  $AI_DEV_GSD_DEFAULTS). The siriusxm profile also creates\n' +
-        '  ~/.config/ai-dev/values.json, which its skills read for\n' +
-        '  machine-specific values. These are the only writes\n' +
+        '  ~/.config/ai-dev/values.json, and writes its values into\n' +
+        '  the installed skills. These are the only writes\n' +
         '  outside the config directories named above — see install/README.md.\n' +
         "  'ai-dev values [--dry-run]' updates only the values file.\n" +
         '  --profile general|siriusxm  Default: general; siriusxm includes general.\n' +
@@ -1041,6 +1045,10 @@ async function main() {
 
   const staleness = await checkStaleness(repoSlug, shaInfo.sha);
   printStalenessLine(pkg.name, shaInfo.sha, staleness, repoSlug);
+
+  // Only siriusxm skills use the values file. It is filled before the deploy,
+  // which writes its values into the installed copies.
+  if (values.profile === 'siriusxm') await require('./values.js').runValues(dryRun);
 
   const totals = { written: 0, replaced: 0, unchanged: 0 };
   let registered = 0;
@@ -1089,9 +1097,6 @@ async function main() {
     console.log(`--- global defaults: ${gsdDefaultsPath} ---`);
     writeGsdDefaultsGrant(gsdDefaultsPath, dryRun);
   }
-  // Only siriusxm skills read the values file.
-  if (values.profile === 'siriusxm') await require('./values.js').runValues(dryRun);
-
   console.log(
     formatSummary({
       ...totals,

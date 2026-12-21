@@ -90,8 +90,10 @@ overwritten.
 
 With `--profile siriusxm`, the installer also creates
 `~/.config/ai-dev/values.json` (directory `0700`,
-file `0600`). Skills read account and machine specific values from it at run
-time, so neither the repository nor the installed skills contain them. The
+file `0600`) and writes its values into the installed copies of the skills that
+use them, at the `@@AI_DEV_VALUES@@` marker. The repository contains only the
+marker, and project installs (`init`) never contain the values. After editing
+the file, rerun the installer to refresh the installed copies. The
 known keys are listed in `VALUE_KEYS` in `install/values.js`.
 
 - Collected automatically: Okta profile settings from `~/.okta/okta.yaml`, and
