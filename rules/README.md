@@ -11,7 +11,11 @@ in the SiriusXM file. Runtime guidance is appended by `install/project.js`.
 These files preserve the global preferences imported on 2026-11-16:
 
 - `claude/CLAUDE.md`: the primary Claude profile's global instruction file.
-  The alternate Claude profiles had identical global instruction files.
+  The alternate Claude profiles had identical global instruction files at
+  import. On 2026-12-20 the Document Naming section was added from
+  `~/.claude-me/CLAUDE.md`. The live profile files have since diverged from
+  each other and from this snapshot, which retains the Publishing, PR Review,
+  and No Docker Tests sections.
 - `codex/AGENTS.md`: the global Codex instruction file.
 
 Both cover minimal changes, explicit assumptions, verification, fast-forward

@@ -226,9 +226,9 @@
         "SKILL.md": "a1e6e3d025656ebea936c770394b7bad23683aa33f750b3dbf825640e0ffd32a",
         "agents/openai.yaml": "43913fb67fce2822d0de6e0674660ecad30083d4354547cb1ab15b62526b6462",
         "assets/working-preferences.md": "4189e6bf19617ae8ac227fce883dbffd54e44bfd75ac2ac7ef2b5a302f3d6eeb",
-        "assets/workspace-rules.md": "d4d0ab2cf4a126be218fd91a8fb3b3d1f12830ac8ed116012193bb9731eb1725",
-        "assets/x-quote-AGENTS.md": "f0a435696a00e85f8d510b441f4145f7291e5c9079f0d80aeda8b3cd9e81036b",
-        "assets/x-quote-CLAUDE.md": "f0a435696a00e85f8d510b441f4145f7291e5c9079f0d80aeda8b3cd9e81036b"
+        "assets/workspace-rules.md": "389bdb4be50437d8df7063a7c6e0add1a5a27591f9584e84a97e96096902637b",
+        "assets/x-quote-AGENTS.md": "b9ec2c64d4b4a51124cd84ea0aaea3cd1e5ad3439b04685d9cc9e1a66ac42bb4",
+        "assets/x-quote-CLAUDE.md": "b9ec2c64d4b4a51124cd84ea0aaea3cd1e5ad3439b04685d9cc9e1a66ac42bb4"
       },
       "last_refreshed": "2026-11-27"
     },
@@ -501,7 +501,7 @@
     {
       "source": "~/.claude/CLAUDE.md",
       "destination": "rules/claude/CLAUDE.md",
-      "sha256": "ff136390e0bc3c83ccb3e5ee6c733ab430f605f346a800b7b70daea97143e514"
+      "sha256": "44edf9aac5b2f71322a3cb456c455e4e60908aa78fc0953496e8d000a499bdae"
     },
     {
       "source": "~/.codex/AGENTS.md",

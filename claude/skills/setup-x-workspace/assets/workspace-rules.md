@@ -19,7 +19,7 @@ Always check which branch is being read. Read committed source with `git show <r
 
 ## Command log
 
-Every command run for a ticket goes into `commands.md` in that ticket's working directory, including filesystem, Git, build, cloud, and network commands. Routine Git commands (`git add`, `git commit`, `git checkout`, `git push`, `git pull`) are not recorded.
+Every command run for a ticket goes into that day's `yymmdd-hhmm-commands.md` in that ticket's working directory, including filesystem, Git, build, cloud, and network commands. Routine Git commands (`git add`, `git commit`, `git checkout`, `git push`, `git pull`) are not recorded. Each day has one file, prefixed with the local time of the first command logged that day; later commands the same day are appended to it.
 
 - Append one entry when each command runs: a one-line purpose, then the exact command in a fenced `bash` block.
 - Extract user-specific data into shell variables defined at the top of the entry or file. This includes account IDs, ARNs, hostnames, resource and table names, ticket and PR numbers, radio IDs, account numbers, emails, and paths containing usernames.

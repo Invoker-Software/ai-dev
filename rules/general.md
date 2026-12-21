@@ -25,6 +25,13 @@ Merge these preferences with existing project instructions. Prefer caution over 
 - During pull-request review, inspect behavior, business rules, edge cases, naming, documentation, and test coverage. Do not run automated gates, builds, linters, formatters, or tests solely for the review.
 - Never run Docker-dependent tests, including Testcontainers or integration suites requiring a live daemon. Use Docker-free verification and mark Docker-only conclusions as inferred from source.
 
+## Document naming
+
+- Name every document created outside GSD with the prefix `yymmdd-hhmm-`, the local creation time, for example `261215-1432-notes.md`. This covers notes, specs, reports, research, scratch files, PR descriptions, and command logs.
+- Do not prefix GSD-managed files (everything under `.planning/` and any file a GSD command creates) or files that tools read by a fixed name (`CLAUDE.md`, `AGENTS.md`, `README.md`, `SKILL.md`, memory files, source code, build and config files).
+- Set the prefix at creation and never change it. Existing files keep their names.
+- Split command history by day, one `yymmdd-hhmm-commands.md` file per day. The prefix is the time of the first command logged that day. Append later commands from the same day to that file.
+
 ## Skills and tools
 
 - These preferences apply to every installed skill. A skill's publishing, deployment, live-write, or Docker instructions do not authorize those actions.

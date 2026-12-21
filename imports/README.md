@@ -15,6 +15,12 @@ On 2026-12-02, the newly authored `iswi-maintain-pr` skill was added to the
 general profile for Claude and Codex, bringing the library to 33 packages.
 Its matching discoverable Codex copy is recorded as its local source.
 
+On 2026-12-20, the Document Naming rule was added to the canonical general
+rules and the Claude snapshot. The three `setup-x-workspace` command-log
+templates were changed in ai-dev to use one `yymmdd-hhmm-commands.md` per day.
+Their recorded local sources were not changed, so a later refresh from those
+sources must keep this edit.
+
 Only skills without a known public upstream were selected. Sources include
 custom global Claude and Codex skills, private SiriusXM work repositories,
 and the private SiriusXM plugin marketplace. Standalone custom skills were

@@ -87,6 +87,13 @@ During a pull-request review, do not run the automated gates: no `sbt` tasks (`c
 
 Never run tests that need Docker: testcontainers-backed suites, integration suites that start containers, anything that needs a live Docker daemon. Do not offer to run them and do not ask the user to start Docker. Verify with Docker-free gates only: compile, unit tests, format check, lint check. When a claim can only be confirmed by a Docker-backed run, mark it as inferred from source reading and state that the suite was not executed.
 
+## 11. Document Naming
+Applies to every document created outside GSD.
+- Name each document with the prefix `yymmdd-hhmm-`, the local creation time, for example `261215-1432-notes.md`. This covers notes, specs, reports, research, scratch files, PR descriptions, and command logs.
+- Not covered: GSD-managed files (everything under `.planning/` and any file a GSD command creates), and files that tools read by a fixed name (`CLAUDE.md`, `AGENTS.md`, `README.md`, `SKILL.md`, memory files and `MEMORY.md`, source code, build and config files).
+- The prefix is set when the file is created and is never changed afterwards. Existing files keep their names.
+- Command history is split by day. Each day has one file named `yymmdd-hhmm-commands.md`, where the prefix is the time that file was created, which is the time of the first command logged that day. Later commands the same day are appended to that file. The next day starts a new file.
+
 ---
 Working if: fewer unnecessary diff changes, fewer overcomplication rewrites, clarifying questions arrive before implementation rather than after mistakes.
 ---
