@@ -20,6 +20,15 @@ rules and the Claude snapshot. The three `setup-x-workspace` command-log
 templates were changed in ai-dev to use one `yymmdd-hhmm-commands.md` per day.
 The installed copies in `~/.claude` and `~/.claude-me` were updated to match.
 
+The same day, `aws-auth` and `sxm-service-call` were refreshed from
+`~/.claude/skills`. The `sxm-service-call` command-log reference was changed in
+ai-dev to the daily filename.
+
+Skill text must not contain internal, account-specific, or computer-specific
+values. Imported packages had such values replaced with placeholders and lookup
+instructions, so they differ from their recorded local sources. A later refresh
+must apply the same replacements.
+
 Only skills without a known public upstream were selected. Sources include
 custom global Claude and Codex skills, private SiriusXM work repositories,
 and the private SiriusXM plugin marketplace. Standalone custom skills were
@@ -35,7 +44,7 @@ paths, and SHA-256 hashes of every package file and global rule source.
 Existing ai-dev packages take precedence. For new packages, the primary
 Claude profile takes precedence over alternate profiles, Codex copies, work
 repositories, and marketplace copies. Other versions are left in their
-original locations. Imported package contents are unchanged.
+original locations. Other imported package contents are unchanged.
 
 Some skills depend on private repositories, machine-specific paths, GSD,
 corporate access, or MCP tools. Importing a package does not install those

@@ -55,7 +55,7 @@ Use the `sxm-service-call` skill for host, key and headers. Start with `/interna
 
 ## Step 5: Quote live QQ
 
-Access: `ECOM-xxxxx/qq-access-notes.md` and `ECOM-xxxxx/mrd-savings-finding.md`. Summary:
+Access: `ECOM-xxxxx/qq-access-notes.md` and `ECOM-xxxxx/mrd-savings-finding.md`. Values in `<angle brackets>` are account or environment specific; read them from those notes or ask the user. Summary:
 
 1. Needs the corporate VPN and a valid `<dev-profile>` session. Check with `aws sts get-caller-identity --profile <dev-profile>`. If expired, ask the user to run `! okta-aws-cli --profile <dev-profile>` and wait; never `aws sso login`.
 2. Client id and secret: Secrets Manager `<secret-path>/SMS_US_CLIENT_ID` and `SMS_US_CLIENT_SECRET`, `--profile <dev-profile> --region <region>`.

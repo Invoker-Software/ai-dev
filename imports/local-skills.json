@@ -48,8 +48,9 @@
       ],
       "destination": "claude/skills/aws-auth",
       "files": {
-        "SKILL.md": "7836113d1af6b8c4849dde2e01e86ca6259d967d1b3a3da43c8d2532a4d87365"
-      }
+        "SKILL.md": "a03e9ee974a1a3789ca1826b9fc24e575679759c9d6768cc4de8b86ba9fb7b7f"
+      },
+      "last_refreshed": "2026-12-20"
     },
     {
       "name": "check-compatibility",
@@ -157,7 +158,7 @@
       ],
       "destination": "claude/skills/iswi-pickup-todo",
       "files": {
-        "SKILL.md": "0224d2118f85bb961935400241b38c1594530a59e1675c6e63628ab6d7062a38"
+        "SKILL.md": "0165e3ed344582c3072c5fdd47216c98430d0f86c2f96f308ff17f9b9128f5fd"
       }
     },
     {
@@ -350,7 +351,7 @@
       ],
       "destination": "claude/skills/sxm-dependency-pr-loop",
       "files": {
-        "SKILL.md": "0601c27786b119fdde8e059c32310f4ebf6334a904d84abd77699b7eaa3a89ac"
+        "SKILL.md": "00b75495c1570d4c9de98907964a15b43e9fcecc645663db373ed9be3a20cd63"
       }
     },
     {
@@ -412,7 +413,7 @@
       ],
       "destination": "claude/skills/sxm-release-and-deploy",
       "files": {
-        "SKILL.md": "c7bc5d8dd69423ed817c4ad635dfadd762175f3f44ca0a5cf57d3dc27fb6bf0f"
+        "SKILL.md": "7754a044f430123e266010f0e0277ce16e47f2577c3a92ce88a8e4035c779c9a"
       }
     },
     {
@@ -459,9 +460,9 @@
       ],
       "destination": "claude/skills/sxm-service-call",
       "files": {
-        "SKILL.md": "62621ebd2edf03852b5bf6d7ed8f5fda6766a3722a2d51f9a9a84a85ebbc6c10"
+        "SKILL.md": "8d37b2d870d5545bfca9318bccb6657a986e900769a3dfdd49e5c1de58a8df79"
       },
-      "last_refreshed": "2026-11-27"
+      "last_refreshed": "2026-12-20"
     },
     {
       "name": "sxm-service-deployment",
@@ -509,5 +510,5 @@
       "sha256": "f29328796ab59294ef502e0b409f4826674ec320072d23cd7bc06143cdaaee49"
     }
   ],
-  "last_refreshed": "2026-11-27"
+  "last_refreshed": "2026-12-20"
 }

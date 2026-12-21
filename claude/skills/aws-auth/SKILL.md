@@ -1,32 +1,33 @@
 ---
 name: aws-auth
-description: Refresh and verify AWS credentials on this machine (<dev-profile> / <test-profile>, Okta SAML federation). Use whenever an aws command fails with ExpiredToken or AccessDenied, before any sweep of an AWS account, or when deciding which profile a call should target. Covers the okta-aws-cli refresh flow, why aws sso login never works here, and the AWS_PROFILE trap that silently redirects calls to the dev account.
+description: Refresh and verify AWS credentials issued through Okta SAML federation. Use whenever an aws command fails with ExpiredToken or AccessDenied, before any sweep of an AWS account, when deciding which profile a call should target, or when a service API key in a non-dev account cannot be read. Covers the okta-aws-cli refresh flow, restoring a missing okta.yaml profile, why aws sso login does not apply, the AWS_PROFILE trap that silently redirects calls to another account, and reading API-key secrets through a CI role.
 ---
 
 # AWS auth
 
-Machine-level credential setup, shared by every project on this host.
+Values in `<angle brackets>` are account or machine specific. Look them up locally; never write them into this skill.
 
-## Ground truth about this machine
+| Value | Where to find it |
+|---|---|
+| Profile names | `okta-aws-cli list-profiles` |
+| Account id, role ARN, IdP ARN, org domain, client id, federation app id | The profile's block in `~/.okta/okta.yaml` |
+| CI role name | The service repository's smoke-test workflow |
+| Secret ARN | The service repository's deployment or smoke-test configuration |
 
-Verified 2026-08-24. Re-verify rather than trusting this list if a command behaves unexpectedly.
+Ask the developer for any value that is not available from these sources.
 
-- **There is no `~/.aws/config`.** Both profiles live entirely in `~/.aws/credentials` as SAML-issued
-  temporary credentials (`aws_access_key_id`, `aws_secret_access_key`, `aws_session_token`).
-  Region comes from the `AWS_REGION` env var, not from a config file.
-- **These are not SSO profiles.** `aws sso login` always fails here with
-  `Missing the following required SSO configuration values: sso_start_url, sso_region`.
-  Do not suggest it, and do not read "expired token" as "needs sso login".
-- **The refresh tool is `okta-aws-cli`** (v2.6.0, `okta-aws-cli`), configured at
-  `~/.okta/okta.yaml`, which defines both profiles with their org domain, federation app id, IdP and
-  role ARNs, region, and `write-aws-credentials: true`.
+## How credentials work
 
-| Profile | Account | Role | Notes |
-|---|---|---|---|
-| `<dev-profile>` | <account-id> | `<engineer-role>` | Default via `AWS_PROFILE` in most shells |
-| `<test-profile>` | <account-id> | `<engineer-role>` | Needs explicit developer authorisation — see below |
-
-`okta-aws-cli list-profiles` is the authoritative list; add rows here if it grows.
+- Profiles are SAML-issued temporary credentials in `~/.aws/credentials`. `~/.aws/config` may not exist; the
+  region then comes from `AWS_REGION`.
+- These are not SSO profiles. `aws sso login` fails with
+  `Missing the following required SSO configuration values: sso_start_url, sso_region`. Do not suggest it, and do
+  not read "expired token" as "needs sso login".
+- The refresh tool is `okta-aws-cli`, configured in `~/.okta/okta.yaml`.
+- A profile appears in `~/.aws/credentials` only after its first refresh on that machine.
+  `The config profile (<profile>) could not be found` can therefore mean "never refreshed here".
+- Do not trust `x_security_token_expires` in `~/.aws/credentials`. STS can return `ExpiredToken` before that time.
+  `aws sts get-caller-identity` is the only check.
 
 ## Verify before doing anything
 
@@ -34,63 +35,92 @@ Verified 2026-08-24. Re-verify rather than trusting this list if a command behav
 aws sts get-caller-identity --profile <profile>
 ```
 
-Read the `Account` field, not just the exit code — a success against the *wrong* account is the
-failure mode this skill exists to prevent.
+Compare the `Account` field with the account id in the profile's `~/.okta/okta.yaml` role ARN. A successful call
+can still be against the wrong account.
 
 ## Refresh an expired profile
 
-`okta-aws-cli` opens a browser (`open-browser: true`), so **the developer runs it, not you.** Hand
-them the command; do not attempt to automate the browser step.
+`okta-aws-cli` can open a browser, so **the developer runs it, not you.** Hand them the command; do not automate
+the browser step.
 
-```
-! okta-aws-cli --profile <test-profile>
-```
-
-The `~/.okta/okta.yaml` profile block supplies every other argument. Nothing else is needed.
-
-Back up the credentials file first — `--write-aws-credentials` warns it "can inadvertently remove
-dangling comments and extraneous formatting", and both profiles share one file:
+Back up the credentials file first. `--write-aws-credentials` can remove comments and formatting, and all profiles
+share one file:
 
 ```bash
 cp -p ~/.aws/credentials ~/.aws/credentials.bak-$(date +%Y%m%d-%H%M%S)
 ```
 
-After the developer reports back, confirm the refresh actually landed:
-
-```bash
-stat -f '%Sm  %N' ~/.aws/credentials          # mtime must be newer than the login
-aws sts get-caller-identity --profile <test-profile>   # expect account <account-id>
-aws sts get-caller-identity --profile <dev-profile>    # confirm the other entry survived
+```
+! okta-aws-cli --profile <profile>
 ```
 
-An unchanged mtime means the login wrote nothing — the flow targeted a different profile, or the
-browser step never completed. Say so; do not retry silently or assume success.
+The profile's `~/.okta/okta.yaml` block supplies every other argument. Refreshing one profile does not refresh the
+others.
+
+If the command fails with `Error: missing flags: --org-domain --oidc-client-id`, the profile has no block in
+`~/.okta/okta.yaml`. Back the file up with `cp -p`, then restore the block from a backup or from another profile's
+block with the account id changed. Confirm the values with the developer. They can also be passed as flags:
+
+```
+! okta-aws-cli web --profile <profile> --org-domain <org-domain> --oidc-client-id <client-id> --aws-acct-fed-app-id <fed-app-id> --aws-iam-idp <idp-arn> --aws-iam-role <role-arn> --aws-region <region> --cache-access-token --open-browser --write-aws-credentials
+```
+
+After the developer reports back, confirm the refresh landed:
+
+```bash
+ls -l ~/.aws/credentials                                 # mtime must be newer than the login
+aws sts get-caller-identity --profile <profile>          # expect the profile's account id
+aws sts get-caller-identity --profile <other-profile>    # confirm the other entries survived
+```
+
+An unchanged mtime means the login wrote nothing: the flow targeted a different profile, or the browser step never
+completed. Say so; do not retry silently or assume success.
 
 ## The AWS_PROFILE trap
 
-`AWS_PROFILE` is commonly set to `<dev-profile>` in this workspace's shells. Any `aws` call without
-an explicit `--profile` silently hits **dev**, which looks identical to success while sweeping the
-wrong account.
+`AWS_PROFILE` is often set in the shell. Any `aws` call without an explicit `--profile` then silently uses that
+account, and the output looks like a success.
 
 Pass `--profile <name>` on **every** call. Never rely on the ambient value.
 
 ## Read-only boundary
 
-Reaching into a test or prod account is never assumed — the developer authorises it per task, and
-that authorisation does not carry to the next one. (For x-quote specifically the service under
-development is dev-only, so a test-account call always needs an ask.)
+Access to a test or prod account is never assumed. The developer authorises it per task, and that authorisation
+does not carry to the next one.
 
 - Permitted: `describe`, `get`, `list`, `sts get-caller-identity`.
-- Not permitted without an explicit ask: anything that mutates, and any call against test or prod
-  infrastructure not authorised for the task at hand.
-- Never write a credential, token, or bearer value into any file in any repository. Account ids,
-  role and IdP ARNs, profile names, org domain, federation app ids, task definition names and host
-  names are non-secret identifiers and are fine to record.
+- Not permitted without an explicit ask: anything that mutates, `sts assume-role`, and any call against test or
+  prod infrastructure not authorised for the task at hand.
+- Environment flags do not select an account. A tool that uses the default credential chain writes to the account
+  chosen by `AWS_PROFILE`, whatever its `--env` flag says. Set `AWS_PROFILE` explicitly on every such command.
+- Never write a credential, token, or bearer value into any file in any repository. Never write account ids, ARNs,
+  client ids, org domains, or host names into a skill.
+
+## Reading service API-key secrets in test and prod
+
+Service API keys can live in a different account from the services. The engineer role can read the dev secret
+directly. For other stages it can be denied with `AccessDeniedException ... because no resource-based policy allows
+the secretsmanager:GetSecretValue action`. If the secret's policy allows a CI role whose trust policy lists the
+engineer role, assume that CI role:
+
+```bash
+CREDS=$(aws sts assume-role --role-arn "$CI_ROLE_ARN" --role-session-name <name> \
+  --duration-seconds 900 --profile "$PROFILE" --region "$REGION" --query Credentials --output json)
+KEY=$(AWS_ACCESS_KEY_ID=$(jq -r .AccessKeyId <<<"$CREDS") \
+  AWS_SECRET_ACCESS_KEY=$(jq -r .SecretAccessKey <<<"$CREDS") \
+  AWS_SESSION_TOKEN=$(jq -r .SessionToken <<<"$CREDS") \
+  aws secretsmanager get-secret-value --secret-id "$SECRET_ARN" --region "$REGION" \
+  --query SecretString --output text \
+  | python3 -I -c 'import sys,json;print(json.loads(sys.stdin.read())["clientKeys"]["<service>"])')
+```
+
+Shell variables do not persist between separate Bash calls, so run the assume, the read and the request in one
+command. Print only `${#KEY}`, never the value. `sts assume-role` needs the developer's explicit ask for that task.
 
 ## Diagnosing a failure, in order
 
-1. `aws sts get-caller-identity --profile <p>` — expired, or wrong account?
-2. `stat -f '%Sm  %N' ~/.aws/credentials` — when was it last written?
-3. `env | grep -o '^AWS_[A-Z_]*'` — is `AWS_PROFILE` or `AWS_SHARED_CREDENTIALS_FILE` redirecting you?
-4. `okta-aws-cli list-profiles` — is the profile even defined?
+1. `aws sts get-caller-identity --profile <p>`: expired, or wrong account?
+2. `ls -l ~/.aws/credentials`: when was it last written?
+3. `env | grep -o '^AWS_[A-Z_]*'`: is `AWS_PROFILE` or `AWS_SHARED_CREDENTIALS_FILE` redirecting the call?
+4. `okta-aws-cli list-profiles`: is the profile defined?
 5. Only then ask the developer to refresh, naming the exact command.
