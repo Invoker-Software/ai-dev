@@ -31,7 +31,7 @@ State material assumptions. Default to a relative `dev` symlink and two independ
 
 ## Carry the current rules forward
 
-Use all portable rules in the two templates. The commit exception for `<workspace-root>/x-*` overrides the older commit-approval requirement in the source snapshots; branch creation still requires explicit confirmation. The publication prohibition overrides the older conditional allowance for pushing. Do not request commit approval where that exception applies.
+Use all portable rules in the two templates. `<workspace-root>` is `jq -r .workspace_root ~/.config/ai-dev/values.json`; ask the user if it is missing or empty. The commit exception for `<workspace-root>/x-*` overrides the older commit-approval requirement in the source snapshots; branch creation still requires explicit confirmation. The publication prohibition overrides the older conditional allowance for pushing. Do not request commit approval where that exception applies.
 
 Adapt the project sections of the full snapshots from evidence in the target repository:
 

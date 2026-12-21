@@ -5,14 +5,27 @@ description: Refresh and verify AWS credentials issued through Okta SAML federat
 
 # AWS auth
 
-Values in `<angle brackets>` are account or machine specific. Look them up locally; never write them into this skill.
+Account and machine specific values are in `~/.config/ai-dev/values.json`, created by the ai-dev installer. Read
+one by its key:
 
-| Value | Where to find it |
-|---|---|
-| Profile names | `okta-aws-cli list-profiles` |
-| Account id, role ARN, IdP ARN, org domain, client id, federation app id | The profile's block in `~/.okta/okta.yaml` |
-| CI role name | The service repository's smoke-test workflow |
-| Secret ARN | The service repository's deployment or smoke-test configuration |
+```bash
+v() { jq -er ".$1 | select(. != null and . != \"\")" ~/.config/ai-dev/values.json; }
+v stages.dev.profile
+```
+
+Define `v` in the same Bash command that uses it. If the file or a value is missing, or a call fails because a value
+is outdated, use the fallback in this table, then tell the developer which key to update. Never write these values into a
+skill or a repository.
+
+| Placeholder | Key (`<stage>` is `dev`, `test` or `prod`) | Fallback |
+|---|---|---|
+| `<profile>` | `stages.<stage>.profile` | `okta-aws-cli list-profiles` |
+| account id | `stages.<stage>.account_id` | the profile's block in `~/.okta/okta.yaml` |
+| `<role-arn>`, `<idp-arn>` | `stages.<stage>.role_arn`, `stages.<stage>.idp_arn` | the same block |
+| `<org-domain>`, `<client-id>`, `<fed-app-id>` | `org_domain`, `oidc_client_id`, `fed_app_id` | the same block |
+| `<region>`, `REGION` | `region` | the service's deployment configuration |
+| `CI_ROLE_ARN` | `stages.<stage>.ci_role_arn` (`test` and `prod` only) | the service's smoke-test workflow |
+| `SECRET_ARN` | `stages.<stage>.secret_arn_prefix` followed by the secret name | the service's deployment configuration |
 
 Ask the developer for any value that is not available from these sources.
 
@@ -35,7 +48,7 @@ Ask the developer for any value that is not available from these sources.
 aws sts get-caller-identity --profile <profile>
 ```
 
-Compare the `Account` field with the account id in the profile's `~/.okta/okta.yaml` role ARN. A successful call
+Compare the `Account` field with `stages.<stage>.account_id`. A successful call
 can still be against the wrong account.
 
 ## Refresh an expired profile
@@ -58,8 +71,7 @@ The profile's `~/.okta/okta.yaml` block supplies every other argument. Refreshin
 others.
 
 If the command fails with `Error: missing flags: --org-domain --oidc-client-id`, the profile has no block in
-`~/.okta/okta.yaml`. Back the file up with `cp -p`, then restore the block from a backup or from another profile's
-block with the account id changed. Confirm the values with the developer. They can also be passed as flags:
+`~/.okta/okta.yaml`. Back the file up with `cp -p`, then restore the block from a backup or from the values above. Confirm the values with the developer. They can also be passed as flags:
 
 ```
 ! okta-aws-cli web --profile <profile> --org-domain <org-domain> --oidc-client-id <client-id> --aws-acct-fed-app-id <fed-app-id> --aws-iam-idp <idp-arn> --aws-iam-role <role-arn> --aws-region <region> --cache-access-token --open-browser --write-aws-credentials

@@ -964,6 +964,11 @@ async function main() {
   const { values, positionals } = parseCliArgs(process.argv.slice(2));
   const dryRun = values['dry-run'];
 
+  if (positionals.length === 1 && positionals[0] === 'values') {
+    await require('./values.js').runValues(dryRun);
+    return;
+  }
+
   if (positionals.length === 0) {
     process.stderr.write(
       'Usage: npx github:Invoker-Software/ai-dev <config-dir> [<config-dir> ...]\n' +
@@ -973,8 +978,10 @@ async function main() {
         '  Example (two profiles): npx github:Invoker-Software/ai-dev <path/to/first-config-dir> <path/to/second-config-dir>\n' +
         '  This installer indexes nothing: run the codebase-memory-setup skill once per repository you want indexed.\n' +
         '  Also writes/merges an agent_tools grant into ~/.gsd/defaults.json (or\n' +
-        '  $AI_DEV_GSD_DEFAULTS), the one write this installer makes outside the\n' +
-        '  config directories named above — see install/README.md.\n' +
+        '  $AI_DEV_GSD_DEFAULTS), and creates ~/.config/ai-dev/values.json, which\n' +
+        '  skills read for machine-specific values. These are the only writes\n' +
+        '  outside the config directories named above — see install/README.md.\n' +
+        "  'ai-dev values [--dry-run]' updates only the values file.\n" +
         '  --dry-run prints the full plan and writes nothing.\n'
     );
     process.exit(1);
@@ -1037,6 +1044,7 @@ async function main() {
   const gsdDefaultsPath = resolveGsdDefaultsPath();
   console.log(`--- global defaults: ${gsdDefaultsPath} ---`);
   writeGsdDefaultsGrant(gsdDefaultsPath, dryRun);
+  await require('./values.js').runValues(dryRun);
 
   console.log(
     formatSummary({

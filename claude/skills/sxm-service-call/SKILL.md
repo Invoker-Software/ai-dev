@@ -12,17 +12,30 @@ None of them can be read off the Smithy model alone.
 Requires the corporate VPN. Pair with the `aws-auth` skill — every `aws` call below needs
 `--profile` passed explicitly.
 
-Uppercase shell variables and `<angle brackets>` mark account, network, or machine specific values. Set
-them per call and never write the values into this skill:
+Account and machine specific values are in `~/.config/ai-dev/values.json`, created by the ai-dev installer. Read
+one by its key:
 
-| Variable | Meaning | Where to find it |
+```bash
+v() { jq -er ".$1 | select(. != null and . != \"\")" ~/.config/ai-dev/values.json; }
+v stages.dev.domain
+```
+
+Define `v` in the same Bash command that uses it. If the file or a value is missing, or a call fails because a value
+is outdated, use the fallback in this table, then tell the developer which key to update. Never write these values into a
+skill or a repository.
+
+| Placeholder | Key (`<stage>` is `dev`, `test` or `prod`) | Fallback |
 |---|---|---|
-| `PROFILE` | AWS profile for the stage | `okta-aws-cli list-profiles` |
-| `REGION` | AWS region | the service's deployment configuration |
-| `DOMAIN` | internal domain for the stage | the service's deployment or smoke-test configuration |
-| `CLUSTER` | ECS cluster | `aws ecs list-clusters --profile "$PROFILE" --region "$REGION"` |
-| `SECRET_ARN` | API-key secret | the service's deployment or smoke-test configuration |
-| `CI_ROLE_ARN` | CI role that can read non-dev secrets | the service's smoke-test workflow |
+| `PROFILE` | `stages.<stage>.profile` | `okta-aws-cli list-profiles` |
+| `REGION` | `region` | the service's deployment configuration |
+| `DOMAIN` | `stages.<stage>.domain` | the service's deployment or smoke-test configuration |
+| `CLUSTER` | `ecs_cluster` | `aws ecs list-clusters --profile "$PROFILE" --region "$REGION"` |
+| `SECRET_ARN` | `stages.<stage>.secret_arn_prefix` followed by the secret name | the service's deployment configuration |
+| `CI_ROLE_ARN` | `stages.<stage>.ci_role_arn` (`test` and `prod` only) | the service's smoke-test workflow |
+| `<caller>` | `api_key_caller` | the service's smoke-test workflow |
+| `<atlas-bridge-table>` | `atlas_bridge_table` | `aws dynamodb list-tables` |
+
+For example, before a dev call: `PROFILE=$(v stages.dev.profile); REGION=$(v region); DOMAIN=$(v stages.dev.domain)`.
 
 Ask the developer for any value these sources do not give.
 

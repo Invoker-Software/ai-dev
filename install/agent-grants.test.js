@@ -479,6 +479,8 @@ test('driven through the exported entry point against a temp config directory an
   const origStderrWrite = process.stderr.write.bind(process.stderr);
 
   process.env.AI_DEV_GSD_DEFAULTS = defaultsPath;
+  const origValues = process.env.AI_DEV_VALUES;
+  process.env.AI_DEV_VALUES = path.join(path.dirname(defaultsPath), 'values.json');
   process.argv = ['node', 'cli.js', cfgDir];
   console.log = () => {};
   process.stderr.write = /** @type {any} */ (() => true);
@@ -501,6 +503,8 @@ test('driven through the exported entry point against a temp config directory an
     process.stderr.write = origStderrWrite;
     if (origEnv === undefined) delete process.env.AI_DEV_GSD_DEFAULTS;
     else process.env.AI_DEV_GSD_DEFAULTS = origEnv;
+    if (origValues === undefined) delete process.env.AI_DEV_VALUES;
+    else process.env.AI_DEV_VALUES = origValues;
   }
 
   const agentContent = fs.readFileSync(path.join(cfgDir, 'agents', 'gsd-test-agent.md'), 'utf8');

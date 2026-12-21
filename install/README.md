@@ -49,7 +49,7 @@ all) is skipped and reported rather than corrupted.
 
 ## Home-level write (contract change)
 
-The installer also writes one file **outside** every config directory
+The installer also writes a file **outside** every config directory
 named on the command line: `~/.gsd/defaults.json` (or the path named by
 `AI_DEV_GSD_DEFAULTS`, when set — this is the installer's test-injection
 seam, and the only reason this file is never touched by `npm test`).
@@ -71,8 +71,30 @@ parse, or whose `agent_tools` (or wildcard selector) is not the shape it
 expects, makes the run throw and name the file, rather than being
 overwritten.
 
+## Skill values file
+
+The installer also creates `~/.config/ai-dev/values.json` (directory `0700`,
+file `0600`). Skills read account and machine specific values from it at run
+time, so neither the repository nor the installed skills contain them. The
+known keys are listed in `VALUE_KEYS` in `install/values.js`.
+
+- Collected automatically: Okta profile settings from `~/.okta/okta.yaml`, and
+  the GitHub Enterprise hostname from `GH_HOST` or the host names in the GitHub
+  CLI's `hosts.yml`.
+- Asked once: when the file does not exist and the installer runs on a
+  terminal, it asks for the remaining values. Enter skips one.
+- A value already in the file is never replaced. Edit the file to change one.
+- Missing values do not stop the install; their names are printed. Values are
+  never printed.
+- Identifiers only. Do not store API keys, passwords, or tokens in it.
+
+`node install/cli.js values [--dry-run]` updates only this file. It needs no
+network access. `AI_DEV_VALUES` overrides the path for tests; skills always
+read the default path. `ai-dev init` does not write this file.
+
 ## `--dry-run`
 
 Identical discovery and comparison run for every write described above.
 Nothing is written anywhere — including zero writes to the home-level
-`~/.gsd/defaults.json` (or its `AI_DEV_GSD_DEFAULTS` override).
+`~/.gsd/defaults.json` (or its `AI_DEV_GSD_DEFAULTS` override) and to the skill
+values file.

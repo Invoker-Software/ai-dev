@@ -27,7 +27,8 @@ ai-dev to the daily filename.
 Skill text must not contain internal, account-specific, or computer-specific
 values. Imported packages had such values replaced with placeholders and lookup
 instructions, so they differ from their recorded local sources. A later refresh
-must apply the same replacements.
+must apply the same replacements. Skills read the real values at run time from
+`~/.config/ai-dev/values.json`; see `install/README.md`.
 
 Only skills without a known public upstream were selected. Sources include
 custom global Claude and Codex skills, private SiriusXM work repositories,

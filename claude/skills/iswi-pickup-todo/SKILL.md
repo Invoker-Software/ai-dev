@@ -55,7 +55,25 @@ Use the `sxm-service-call` skill for host, key and headers. Start with `/interna
 
 ## Step 5: Quote live QQ
 
-Access: `ECOM-xxxxx/qq-access-notes.md` and `ECOM-xxxxx/mrd-savings-finding.md`. Values in `<angle brackets>` are account or environment specific; read them from those notes or ask the user. Summary:
+Access: `ECOM-xxxxx/qq-access-notes.md` and `ECOM-xxxxx/mrd-savings-finding.md`.
+
+Account and machine specific values are in `~/.config/ai-dev/values.json`, created by the ai-dev installer. Read
+one by its key:
+
+```bash
+v() { jq -er ".$1 | select(. != null and . != \"\")" ~/.config/ai-dev/values.json; }
+v brm.host
+```
+
+Define `v` in the same Bash command that uses it. If the file or a value is missing, or a call fails because a value
+is outdated, use the fallback given after this list, then tell the developer which key to update. Never write these values into a
+skill or a repository.
+
+- `<dev-profile>`: `stages.dev.profile`. `<region>`: `region`. `<brm-api-host>`: `brm.host`. `<secret-path>`: `brm.secret_path`.
+- `<mrd-ineligible-account>`: `brm.ineligible_account`. `<subscription-id>`: `brm.ineligible_subscription`. `<device-id>`: `brm.ineligible_device`. `<mrd-eligible-account>`: `brm.eligible_account`.
+- Fallback: the two notes above, then ask the user.
+
+Summary:
 
 1. Needs the corporate VPN and a valid `<dev-profile>` session. Check with `aws sts get-caller-identity --profile <dev-profile>`. If expired, ask the user to run `! okta-aws-cli --profile <dev-profile>` and wait; never `aws sso login`.
 2. Client id and secret: Secrets Manager `<secret-path>/SMS_US_CLIENT_ID` and `SMS_US_CLIENT_SECRET`, `--profile <dev-profile> --region <region>`.

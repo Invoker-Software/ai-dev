@@ -54,6 +54,8 @@ async function runMain(argv) {
     fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-abort-test-gsd-')),
     'defaults.json'
   );
+  const origValues = process.env.AI_DEV_VALUES;
+  process.env.AI_DEV_VALUES = path.join(path.dirname(process.env.AI_DEV_GSD_DEFAULTS), 'values.json');
 
   process.argv = ['node', 'cli.js', ...argv];
   process.stderr.write = /** @type {typeof process.stderr.write} */ (
@@ -94,6 +96,8 @@ async function runMain(argv) {
     globalThis.fetch = origFetch;
     if (origGsdDefaults === undefined) delete process.env.AI_DEV_GSD_DEFAULTS;
     else process.env.AI_DEV_GSD_DEFAULTS = origGsdDefaults;
+    if (origValues === undefined) delete process.env.AI_DEV_VALUES;
+    else process.env.AI_DEV_VALUES = origValues;
   }
 
   return { error, stderr: stderrChunks.join('\n'), stdout: stdoutChunks.join('\n') };
