@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const childProcess = require('node:child_process');
 
+require('./test-stubs.js');
 const { checkPrerequisites, resolveClaudeBin, deployTarget } = require('./cli.js');
 
 /** @type {{ sha: string, ref: string, source: 'package-lock' | 'git' }} */

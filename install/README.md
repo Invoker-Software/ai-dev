@@ -21,12 +21,21 @@ For every config directory named on the command line:
   file inside a `claude/skills/*` directory that has a `SKILL.md`, deployed
   to the matching path under that config directory. A file is written only
   when its content differs from what is already there.
-- **MCP registration.** `codebase-memory-mcp` is registered via
-  `claude mcp add` (a leftover `vexp` registration is removed first,
+- **MCP registration.** When the optional `codebase-memory-mcp` tool is
+  installed, it is registered via `claude mcp add` (a leftover `vexp` registration is removed first,
   best-effort). Never hand-edits `.claude.json`.
 - **The manifest.** `<config-dir>/ai-dev/manifest.json`, recording the
   installed commit and the deployed artifact list. Rewritten on every
   successful run.
+
+## Without codebase-memory-mcp
+
+The tool is optional. When it is not on `PATH`, or is older than the version
+floor, the installer prints a notice with the install or upgrade command and
+continues. It skips the MCP registration, the agent tool grant, and the
+`~/.gsd/defaults.json` write described below. Skills, agents, the manifest, and
+the values file are installed as usual. Rerun the installer after installing
+the tool to add the skipped parts. The `claude` binary is still required.
 
 ## Agent tool grant (in place, same directory)
 

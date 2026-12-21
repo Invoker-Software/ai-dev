@@ -13,6 +13,12 @@ allowed-tools:
 graph. Use it to answer *structural* questions — who calls this, what breaks if I change
 it, where does this concept live — in one query instead of a grep-then-read sweep.
 
+## When the tool is not installed
+
+`codebase-memory-mcp` is optional. If the MCP tools are absent and
+`command -v codebase-memory-mcp` finds nothing, use Grep and Read, and state that no code
+graph was used. Do not install it unless the user asks.
+
 ## Resolving the project name
 
 Every query tool below requires `--project <name>`. The name is never hardcoded in this

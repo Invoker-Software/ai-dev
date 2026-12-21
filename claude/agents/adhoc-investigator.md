@@ -63,7 +63,8 @@ Follow these steps in order:
    root with `git rev-parse --show-toplevel`, call `list_projects`, and match
    that absolute path against each entry's `root_path`. On a match, that
    entry's `name` is the project name every later query uses. On no match the
-   repository is not indexed: write `UNINDEXED` on the context slice's
+   repository is not indexed, and when `codebase-memory-mcp` is not installed
+   there is no index to query. In both cases: write `UNINDEXED` on the context slice's
    `Indexed project:` line, state in the emitted file that no structural
    evidence was available, set `Blast-radius evidence:` to `DEGRADED`, and do
    not fabricate a name or guess one from the directory name. This explicit

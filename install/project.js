@@ -156,7 +156,7 @@ function preferences(options, runtime) {
     text += '\nRead, Write, Edit, Bash, Grep, and Glob in skill prose describe operations; use the actual tools available in this Codex session. For AskUserQuestion, ask a plain-text question and wait when no question tool exists. For Agent or Task, delegate only when authorized and supported; otherwise perform the work inline. Never fabricate Claude tool names or agent definitions.\n' +
       '\nClaude-specific frontmatter and shell snippets prefixed with ! are not automatic Codex features. Read the actual invocation arguments and run any needed inspection commands explicitly, subject to project rules. Use codebase-memory-mcp CLI access for the code graph. The Claude-only adhoc-platform-task and its native agents are not installed for Codex.\n';
   } else {
-    text += '\nThe adhoc-platform-task workflow uses the project agents under .claude/agents and requires codebase-memory-mcp. Install external prerequisites separately before invoking dependent skills.\n';
+    text += '\nThe adhoc-platform-task workflow uses the project agents under .claude/agents. codebase-memory-mcp is optional; without it the workflow reports degraded evidence. Install other external prerequisites separately before invoking dependent skills.\n';
   }
   return `${START}\n${text.trimEnd()}\n${END}`;
 }

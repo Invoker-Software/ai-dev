@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+require('./test-stubs.js');
 const { checkStaleness, resolveClaudeBin } = require('./cli.js');
 
 const REPO_SLUG = 'Invoker-Software/ai-dev';

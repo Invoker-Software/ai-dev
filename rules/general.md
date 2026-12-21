@@ -36,5 +36,5 @@ Merge these preferences with existing project instructions. Prefer caution over 
 
 - These preferences apply to every installed skill. A skill's publishing, deployment, live-write, or Docker instructions do not authorize those actions.
 - Use the project's own build commands and conventions. Installing skills does not initialize GSD, index the repository, install dependencies, or configure credentials.
-- Code-graph skills require `codebase-memory-mcp` separately. When no MCP server is configured, use its CLI. Do not claim an index exists without checking it.
+- `codebase-memory-mcp` is optional and installed separately. When no MCP server is configured, use its CLI. When it is not installed, use text search and file reads, and state that no code graph was used. Do not claim an index exists without checking it.
 - Resolve project-relative skill support paths from the configured project root.

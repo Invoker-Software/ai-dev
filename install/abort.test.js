@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const childProcess = require('node:child_process');
 
+require('./test-stubs.js');
 const { main } = require('./cli.js');
 
 function makeCfgDir() {
@@ -180,18 +181,18 @@ test('a target whose MCP registration fails leaves no files deployed and no mani
     childProcess,
     'execFileSync',
     /** @type {typeof childProcess.execFileSync} */ ((file, args, opts) => {
-    // Only the `claude mcp add` invocation should fail here — the self-SHA
-    // discovery fallback (`git rev-parse HEAD`) must keep working for real,
+    // Only the `claude mcp add` invocation should fail here — the
+    // codebase-memory-mcp version check and the self-SHA discovery fallback (`git rev-parse HEAD`) must keep working for real,
     // since this dev-clone environment has no node_modules/.package-lock.json
     // one level above the repo root and legitimately needs it.
-    if (file === 'git') return realExecFileSync(file, args, opts);
+    if (!Array.isArray(args) || args[0] !== 'mcp') return realExecFileSync(file, args, opts);
     throw new Error('simulated claude mcp add failure');
   })
   );
 
   const { error } = await runMain([dir]);
 
-  assert.ok(error);
+  assert.match(String(error), /simulated claude mcp add failure/);
   assert.ok(!fs.existsSync(manifestPath(dir)));
   const deployed = fs.readdirSync(dir).filter((f) => f !== '.claude.json');
   assert.strictEqual(
@@ -226,4 +227,34 @@ test('passing the same config directory twice is not an error: the second pass r
   // reports everything unchanged — both must be present in this one run.
   assert.ok(stdout.includes('writing: '));
   assert.ok(stdout.includes('unchanged: '));
+});
+
+test('an unusable codebase-memory-mcp does not stop the install: files and manifest are written, registration and grants are skipped', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-test-'));
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-old-cbm-'));
+  const originalPath = process.env.PATH;
+  t.after(() => {
+    process.env.PATH = originalPath;
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(bin, { recursive: true, force: true });
+  });
+  fs.writeFileSync(path.join(bin, 'codebase-memory-mcp'), '#!/bin/sh\necho 0.10.7\n', { mode: 0o755 });
+  process.env.PATH = `${bin}${path.delimiter}${originalPath}`;
+
+  const agent = path.join(dir, 'agents', 'gsd-test-agent.md');
+  const agentText = '---\nname: gsd-test-agent\ntools: Read\n---\nBody.\n';
+  fs.mkdirSync(path.dirname(agent));
+  fs.writeFileSync(agent, agentText);
+
+  const { error, stderr, stdout } = await runMain([dir]);
+
+  assert.strictEqual(error, null);
+  assert.match(stderr, /Notice: optional tool 'codebase-memory-mcp' must be at least/);
+  assert.ok(fs.existsSync(manifestPath(dir)));
+  assert.ok(fs.existsSync(path.join(dir, 'skills', 'codebase-memory', 'SKILL.md')));
+  // The stand-in claude exits 1, so an attempted registration would have failed the run.
+  assert.match(stdout, /skipped \(codebase-memory-mcp unavailable\)/);
+  assert.match(stdout, /not registered \(optional tool unavailable\)/);
+  assert.doesNotMatch(stdout, /global defaults/);
+  assert.strictEqual(fs.readFileSync(agent, 'utf8'), agentText);
 });

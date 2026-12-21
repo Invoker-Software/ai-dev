@@ -6,7 +6,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { checkPrerequisites, meetsVersionFloor, main } = require('./cli.js');
+require('./test-stubs.js');
+const { checkPrerequisites, codebaseMemoryNotice, meetsVersionFloor, main } = require('./cli.js');
 
 function makeCfgDir() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-prereq-test-'));
@@ -127,123 +128,70 @@ test('an invocation naming one valid and one invalid target writes zero files in
   );
 });
 
-test('the node-major-version gate, the codebase-memory-mcp presence gate, and the version-floor gate each produce their own distinct, pairwise non-overlapping error message', (t) => {
+test('an old node version is refused', (t) => {
   const dir = makeCfgDir();
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-  // Simulate the node-version gate by overriding process.versions.node for
-  // the duration of this assertion only.
   const originalVersions = process.versions;
   Object.defineProperty(process, 'versions', {
     value: { ...originalVersions, node: '18.19.0' },
     configurable: true,
   });
-  let nodeVersionMessage = '';
   try {
-    checkPrerequisites([dir]);
-    assert.fail('expected checkPrerequisites to throw for an old node version');
-  } catch (err) {
-    nodeVersionMessage = err instanceof Error ? err.message : String(err);
+    assert.throws(() => checkPrerequisites([dir]), /node >= 20 required/);
   } finally {
-    Object.defineProperty(process, 'versions', {
-      value: originalVersions,
-      configurable: true,
-    });
+    Object.defineProperty(process, 'versions', { value: originalVersions, configurable: true });
   }
-  assert.match(nodeVersionMessage, /node/i);
-  assert.match(nodeVersionMessage, />=\s*20|20/);
-  assert.doesNotMatch(nodeVersionMessage, /required on PATH/i);
-  assert.doesNotMatch(nodeVersionMessage, /must be at least/i);
-
-  // Simulate the presence gate by scoping PATH to a directory with no
-  // `codebase-memory-mcp` executable (but which does still resolve the real
-  // `claude` binary via the ~/.local/bin fallback in resolveClaudeBin, so the
-  // three gates stay independently reachable).
-  const originalPath = process.env.PATH;
-  const emptyPathDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-empty-path-'));
-  t.after(() => fs.rmSync(emptyPathDir, { recursive: true, force: true }));
-  process.env.PATH = emptyPathDir;
-  let presenceMessage = '';
-  try {
-    checkPrerequisites([dir]);
-    assert.fail('expected checkPrerequisites to throw when codebase-memory-mcp is not on PATH');
-  } catch (err) {
-    presenceMessage = err instanceof Error ? err.message : String(err);
-  } finally {
-    process.env.PATH = originalPath;
-  }
-  assert.match(presenceMessage, /codebase-memory-mcp/i);
-  assert.match(presenceMessage, /required on PATH/i);
-  assert.doesNotMatch(presenceMessage, /node >=/i);
-  assert.doesNotMatch(presenceMessage, /must be at least/i);
-
-  // Simulate the version-floor gate: PATH scoped to a directory holding an
-  // executable stub named codebase-memory-mcp that reports a below-floor
-  // version.
-  const floorDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-floor-'));
-  t.after(() => fs.rmSync(floorDir, { recursive: true, force: true }));
-  const stubPath = path.join(floorDir, 'codebase-memory-mcp');
-  fs.writeFileSync(stubPath, '#!/bin/sh\necho "codebase-memory-mcp 0.10.7"\n');
-  fs.chmodSync(stubPath, 0o755);
-  process.env.PATH = `${floorDir}${path.delimiter}${originalPath}`;
-  let floorMessage = '';
-  try {
-    checkPrerequisites([dir]);
-    assert.fail('expected checkPrerequisites to throw for a below-floor version');
-  } catch (err) {
-    floorMessage = err instanceof Error ? err.message : String(err);
-  } finally {
-    process.env.PATH = originalPath;
-  }
-  assert.match(floorMessage, /0\.10\.8/);
-  assert.match(floorMessage, /must be at least/i);
-  assert.doesNotMatch(floorMessage, /node >=/i);
-  assert.doesNotMatch(floorMessage, /required on PATH/i);
-
-  assert.notStrictEqual(nodeVersionMessage, presenceMessage);
-  assert.notStrictEqual(nodeVersionMessage, floorMessage);
-  assert.notStrictEqual(presenceMessage, floorMessage);
 });
 
-test('neither the presence gate message nor the version-floor gate message names the unrelated elarsaks repo or recommends npm install', (t) => {
+/**
+ * Run `fn` with PATH holding only a `claude` stand-in and, when `version` is
+ * given, a `codebase-memory-mcp` stand-in reporting it.
+ * @template T
+ * @param {string | null} version
+ * @param {() => T} fn
+ * @returns {T}
+ */
+function withCodebaseMemory(version, fn) {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-path-'));
+  fs.writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  if (version) {
+    fs.writeFileSync(
+      path.join(bin, 'codebase-memory-mcp'),
+      `#!/bin/sh\necho "codebase-memory-mcp ${version}"\n`,
+      { mode: 0o755 }
+    );
+  }
+  const originalPath = process.env.PATH;
+  process.env.PATH = bin;
+  try {
+    return fn();
+  } finally {
+    process.env.PATH = originalPath;
+    fs.rmSync(bin, { recursive: true, force: true });
+  }
+}
+
+test('a missing or outdated codebase-memory-mcp passes the prerequisite gate and yields a notice', (t) => {
   const dir = makeCfgDir();
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-  const originalPath = process.env.PATH;
-  const emptyPathDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-empty-path-2-'));
-  t.after(() => fs.rmSync(emptyPathDir, { recursive: true, force: true }));
-  process.env.PATH = emptyPathDir;
-  let presenceMessage = '';
-  try {
-    checkPrerequisites([dir]);
-    assert.fail('expected checkPrerequisites to throw when codebase-memory-mcp is not on PATH');
-  } catch (err) {
-    presenceMessage = err instanceof Error ? err.message : String(err);
-  } finally {
-    process.env.PATH = originalPath;
+  const missing = withCodebaseMemory(null, () => {
+    assert.ok(checkPrerequisites([dir]).length > 0);
+    return codebaseMemoryNotice();
+  });
+  const outdated = withCodebaseMemory('0.10.7', () => {
+    assert.ok(checkPrerequisites([dir]).length > 0);
+    return codebaseMemoryNotice();
+  });
+
+  assert.match(String(missing), /not on PATH/);
+  assert.match(String(outdated), /must be at least 0\.10\.8, found: codebase-memory-mcp 0\.10\.7/);
+  for (const notice of [missing, outdated]) {
+    assert.match(String(notice), /--skip-config/);
+    assert.doesNotMatch(String(notice), /elarsaks|npm install/i);
   }
-
-  assert.doesNotMatch(presenceMessage, /elarsaks/i);
-  assert.doesNotMatch(presenceMessage, /npm install/i);
-
-  const floorDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-floor-2-'));
-  t.after(() => fs.rmSync(floorDir, { recursive: true, force: true }));
-  const stubPath = path.join(floorDir, 'codebase-memory-mcp');
-  fs.writeFileSync(stubPath, '#!/bin/sh\necho "codebase-memory-mcp 0.10.0"\n');
-  fs.chmodSync(stubPath, 0o755);
-  process.env.PATH = `${floorDir}${path.delimiter}${originalPath}`;
-  let floorMessage = '';
-  try {
-    checkPrerequisites([dir]);
-    assert.fail('expected checkPrerequisites to throw for a below-floor version');
-  } catch (err) {
-    floorMessage = err instanceof Error ? err.message : String(err);
-  } finally {
-    process.env.PATH = originalPath;
-  }
-
-  assert.doesNotMatch(floorMessage, /elarsaks/i);
-  assert.doesNotMatch(floorMessage, /npm install/i);
+  assert.strictEqual(withCodebaseMemory('0.10.8', codebaseMemoryNotice), null);
 });
 
 test('meetsVersionFloor covers equal-to-floor, patch-above, patch-below, minor-above, major-below, and an unparsable input', () => {

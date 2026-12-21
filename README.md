@@ -102,10 +102,11 @@ change runtime permissions, install GSD, register hooks, index code, or
 configure credentials. Preferences are prompt instructions; they do not
 enforce runtime permissions.
 
-The code-graph skills require a separately installed `codebase-memory-mcp`
-binary and repository setup/indexing. They can use its CLI without MCP
-registration. The adhoc Claude agents require the code-graph MCP tools to
-be available in that session. Install and configure public dependencies
+`codebase-memory-mcp` is optional and installed separately. With it, the
+code-graph skills need repository setup/indexing and can use its CLI without
+MCP registration. Without it, the `codebase-memory` skill and the adhoc Claude
+agents use text search and file reads, and the agents report degraded
+evidence. `codebase-memory-setup` and `gsd-codebase-reindex` need the tool. Install and configure public dependencies
 separately. Some SiriusXM skills additionally require private repositories,
 corporate connectivity, or Datadog MCP tools. Read a skill's prerequisites
 before invoking it. Skills remain subject to the project's instructions and

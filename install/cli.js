@@ -25,7 +25,7 @@ const AGENT_TOOLS_GRANT = 'mcp__codebase-memory-mcp__*';
  */
 
 /**
- * @typedef {{ removal: 'removed' | 'not-present' | 'would-remove' | 'removal-failed', registration: 'registered' | 'already-registered' | 'would-register' }} McpOutcome
+ * @typedef {{ removal: 'removed' | 'not-present' | 'would-remove' | 'removal-failed', registration: 'registered' | 'already-registered' | 'would-register' | 'skipped' }} McpOutcome
  */
 
 /**
@@ -141,10 +141,50 @@ function meetsVersionFloor(versionOutput, floor) {
 }
 
 /**
+ * Check the optional `codebase-memory-mcp` tool. Returns `null` when it is on
+ * PATH at or above the version floor, otherwise the notice to print. A missing
+ * or outdated tool never stops the install; `main` skips the code-graph steps.
+ * @returns {string | null}
+ */
+function codebaseMemoryNotice() {
+  const install =
+    'curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.sh | bash -s -- --skip-config';
+  const skipped = 'Skipping its MCP registration and agent tool grants. Rerun this installer afterwards to add them.';
+
+  const bin = whichExecutable('codebase-memory-mcp');
+  if (!bin) {
+    return (
+      "Notice: optional tool 'codebase-memory-mcp' is not on PATH.\n" +
+      `${skipped}\n` +
+      'Upstream: github.com/DeusData/codebase-memory-mcp (MIT).\n' +
+      `Install: ${install}\n` +
+      '--skip-config is deliberate: the unflagged installer and the npm package both write agent, MCP and hook configuration across many client surfaces without asking.\n' +
+      "Default install location is ~/.local/bin, which a non-login shell's PATH may not carry."
+    );
+  }
+
+  let versionOutput;
+  try {
+    versionOutput = childProcess.execFileSync(bin, ['--version'], { encoding: 'utf8' });
+  } catch {
+    versionOutput = '';
+  }
+  if (!meetsVersionFloor(versionOutput, CODEBASE_MEMORY_VERSION_FLOOR)) {
+    return (
+      `Notice: optional tool 'codebase-memory-mcp' must be at least ${CODEBASE_MEMORY_VERSION_FLOOR}, found: ${
+        versionOutput.trim() || '(unparsable output)'
+      }.\n` +
+      `${skipped}\n` +
+      `Upgrade: ${install}`
+    );
+  }
+  return null;
+}
+
+/**
  * Validate every prerequisite for a run before any file is written:
- * Node version floor, `codebase-memory-mcp` on PATH at or above the pinned
- * version floor, a resolvable `claude` binary, every named target existing
- * as a directory, and at least one discoverable artifact. Returns the
+ * Node version floor, a resolvable `claude` binary, every named target
+ * existing as a directory, and at least one discoverable artifact. Returns the
  * discovered artifacts on success. This gate is unconditional — `--dry-run`
  * shares it exactly, with no branching.
  * @param {string[]} targets
@@ -154,34 +194,6 @@ function checkPrerequisites(targets) {
   const nodeMajor = Number(process.versions.node.split('.')[0]);
   if (nodeMajor < 20) {
     throw new Error(`node >= 20 required, found ${process.version}`);
-  }
-
-  const codebaseMemoryBin = whichExecutable('codebase-memory-mcp');
-  if (!codebaseMemoryBin) {
-    throw new Error(
-      "'codebase-memory-mcp' is required on PATH.\n" +
-        'Upstream: github.com/DeusData/codebase-memory-mcp (MIT).\n' +
-        'Install: curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.sh | bash -s -- --skip-config\n' +
-        '--skip-config is deliberate: the unflagged installer and the npm package both write agent, MCP and hook configuration across many client surfaces without asking.\n' +
-        "Default install location is ~/.local/bin, which a non-login shell's PATH may not carry."
-    );
-  }
-
-  let versionOutput;
-  try {
-    versionOutput = childProcess.execFileSync(codebaseMemoryBin, ['--version'], {
-      encoding: 'utf8',
-    });
-  } catch {
-    versionOutput = '';
-  }
-  if (!meetsVersionFloor(versionOutput, CODEBASE_MEMORY_VERSION_FLOOR)) {
-    throw new Error(
-      `'codebase-memory-mcp' must be at least ${CODEBASE_MEMORY_VERSION_FLOOR}, found: ${
-        versionOutput.trim() || '(unparsable output)'
-      }.\n` +
-        'Upgrade: curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.sh | bash -s -- --skip-config'
-    );
   }
 
   resolveClaudeBin();
@@ -564,15 +576,17 @@ function writeGsdDefaultsGrant(defaultsPath, dryRun) {
  * @param {ShaInfo} shaInfo
  * @param {string} repoSlug
  * @param {boolean} [dryRun]
+ * @param {boolean} [codeGraph] false when codebase-memory-mcp is unavailable:
+ *   skips its registration and the agent tool grants
  * @returns {DeployResult}
  */
-function deployTarget(cfgDir, artifacts, claudeBin, shaInfo, repoSlug, dryRun) {
+function deployTarget(cfgDir, artifacts, claudeBin, shaInfo, repoSlug, dryRun, codeGraph = true) {
   const cfgDirAbs = fs.realpathSync(path.resolve(cfgDir));
   console.log(`--- ${cfgDirAbs} ---`);
 
   let mcpOutcome;
   try {
-    mcpOutcome = registerCodebaseMemoryIfNeeded(cfgDirAbs, claudeBin, dryRun);
+    mcpOutcome = registerCodebaseMemoryIfNeeded(cfgDirAbs, claudeBin, dryRun, codeGraph);
   } catch (err) {
     throw tagStage(err, 'mcp');
   }
@@ -592,9 +606,9 @@ function deployTarget(cfgDir, artifacts, claudeBin, shaInfo, repoSlug, dryRun) {
     throw tagStage(err, 'deploy');
   }
 
-  let agentGrantCounts;
+  let agentGrantCounts = { granted: 0, unchanged: 0, skipped: 0 };
   try {
-    agentGrantCounts = grantAgentTools(cfgDirAbs, dryRun);
+    if (codeGraph) agentGrantCounts = grantAgentTools(cfgDirAbs, dryRun);
   } catch (err) {
     throw tagStage(err, 'agent-grants');
   }
@@ -626,15 +640,17 @@ function deployTarget(cfgDir, artifacts, claudeBin, shaInfo, repoSlug, dryRun) {
  *    empty-object `codebase-memory-mcp` value counts as registered; a null
  *    value does not; a missing, unreadable or unparsable file counts as
  *    not registered. Under `dryRun`, states the decision without spawning.
+ *    When `codeGraph` is false, an unregistered target yields `skipped`.
  *    A throw from the `claude mcp add` subprocess propagates.
  *
  * Never hand-edits the JSON file.
  * @param {string} cfgDirAbs
  * @param {string} claudeBin
  * @param {boolean} [dryRun]
+ * @param {boolean} [codeGraph]
  * @returns {McpOutcome}
  */
-function registerCodebaseMemoryIfNeeded(cfgDirAbs, claudeBin, dryRun) {
+function registerCodebaseMemoryIfNeeded(cfgDirAbs, claudeBin, dryRun, codeGraph = true) {
   const claudeJsonPath = path.join(cfgDirAbs, '.claude.json');
 
   const readVexpPresent = () => {
@@ -682,6 +698,11 @@ function registerCodebaseMemoryIfNeeded(cfgDirAbs, claudeBin, dryRun) {
   if (alreadyRegistered) {
     console.log(`already registered: codebase-memory-mcp MCP server in ${cfgDirAbs}`);
     return { removal, registration: 'already-registered' };
+  }
+
+  if (!codeGraph) {
+    console.log(`skipped (codebase-memory-mcp unavailable): MCP registration in ${cfgDirAbs}`);
+    return { removal, registration: 'skipped' };
   }
 
   if (dryRun) {
@@ -905,6 +926,8 @@ function formatSummary(counts) {
     mcpPart = `codebase-memory-mcp registered in ${counts.registered} target(s), already registered in ${counts.alreadyRegistered}`;
   } else if (counts.registered > 0) {
     mcpPart = `codebase-memory-mcp registered in ${counts.registered} target(s)`;
+  } else if (counts.alreadyRegistered === 0) {
+    mcpPart = 'codebase-memory-mcp not registered (optional tool unavailable)';
   } else {
     mcpPart = `codebase-memory-mcp already registered in ${counts.alreadyRegistered} target(s)`;
   }
@@ -974,7 +997,8 @@ async function main() {
       'Usage: npx github:Invoker-Software/ai-dev <config-dir> [<config-dir> ...]\n' +
         '  Deploys the ai-dev skills and agents into each named Claude Code config\n' +
         "  directory (the value CLAUDE_CONFIG_DIR would point at), and registers the\n" +
-        "  codebase-memory-mcp MCP server there via 'claude mcp add'.\n" +
+        "  codebase-memory-mcp MCP server there via 'claude mcp add' when that\n" +
+        '  optional tool is installed.\n' +
         '  Example (two profiles): npx github:Invoker-Software/ai-dev <path/to/first-config-dir> <path/to/second-config-dir>\n' +
         '  This installer indexes nothing: run the codebase-memory-setup skill once per repository you want indexed.\n' +
         '  Also writes/merges an agent_tools grant into ~/.gsd/defaults.json (or\n' +
@@ -989,6 +1013,9 @@ async function main() {
 
   const artifacts = checkPrerequisites(positionals);
   const claudeBin = resolveClaudeBin();
+  const notice = codebaseMemoryNotice();
+  if (notice) process.stderr.write(`${notice}\n`);
+  const codeGraph = notice === null;
 
   const shaInfo = findOwnInstalledSha(__dirname);
   const pkg = JSON.parse(
@@ -1011,7 +1038,7 @@ async function main() {
     const targetAbs = fs.realpathSync(path.resolve(target));
     let result;
     try {
-      result = deployTarget(target, artifacts, claudeBin, shaInfo, repoSlug, dryRun);
+      result = deployTarget(target, artifacts, claudeBin, shaInfo, repoSlug, dryRun, codeGraph);
     } catch (err) {
       const tagged = /** @type {Error & { stage?: string }} */ (err);
       process.stderr.write(`${errMessage(err)}\n`);
@@ -1028,7 +1055,7 @@ async function main() {
       result.mcpOutcome.registration === 'would-register'
     ) {
       registered += 1;
-    } else {
+    } else if (result.mcpOutcome.registration === 'already-registered') {
       alreadyRegistered += 1;
     }
     if (
@@ -1041,9 +1068,11 @@ async function main() {
     }
   }
 
-  const gsdDefaultsPath = resolveGsdDefaultsPath();
-  console.log(`--- global defaults: ${gsdDefaultsPath} ---`);
-  writeGsdDefaultsGrant(gsdDefaultsPath, dryRun);
+  if (codeGraph) {
+    const gsdDefaultsPath = resolveGsdDefaultsPath();
+    console.log(`--- global defaults: ${gsdDefaultsPath} ---`);
+    writeGsdDefaultsGrant(gsdDefaultsPath, dryRun);
+  }
   await require('./values.js').runValues(dryRun);
 
   console.log(
@@ -1065,6 +1094,7 @@ module.exports = {
   whichExecutable,
   resolveClaudeBin,
   meetsVersionFloor,
+  codebaseMemoryNotice,
   checkPrerequisites,
   discoverArtifacts,
   substitute,
