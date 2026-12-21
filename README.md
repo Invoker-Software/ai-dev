@@ -67,6 +67,13 @@ skills again on subsequent runs; omitting one removes its unchanged owned
 files. `--runtime both --skill gsd-codebase-reindex` is rejected because
 that skill supports only Claude.
 
+## Global install
+
+`npx github:Invoker-Software/ai-dev <config-dir>` installs into a global
+Claude config directory instead of a project. It accepts the same `--profile`
+and `--skill` options and also defaults to `general`. See
+[install/README.md](install/README.md) for everything it writes.
+
 ## Files and updates
 
 | Runtime | Skills | Native agents | Preferences | Ownership record |

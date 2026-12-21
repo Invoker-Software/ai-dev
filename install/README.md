@@ -4,21 +4,27 @@ For project-local setup with `general` and `siriusxm` profiles, use
 `node install/cli.js init <project> --profile general --runtime claude`.
 See the root README for runtime layouts, managed preferences, updates, and
 optional skills. The `init` path invokes no external commands and makes no
-home-level writes. The contract below describes the legacy global Claude
-config-directory command, which installs all skills without filtering.
+home-level writes. The contract below describes the global Claude
+config-directory command.
 
 What `install/cli.js` writes, and where, when run as:
 
 ```
-npx github:Invoker-Software/ai-dev <config-dir> [<config-dir> ...]
+npx github:Invoker-Software/ai-dev <config-dir> [<config-dir> ...] [--profile general|siriusxm] [--skill <name>]
 ```
+
+Without options, only the `general` profile is installed. `--profile siriusxm`
+adds the SiriusXM skills, and `--skill <name>` (repeatable) adds an optional
+skill. The profiles are the same as for `init`; see `install/profiles.json`.
+Skills from an earlier install that are not selected are left in place; delete
+their directories to remove them.
 
 ## Into each named config directory
 
 For every config directory named on the command line:
 
-- **Discovered artifacts.** Every file under `claude/agents/*.md` and every
-  file inside a `claude/skills/*` directory that has a `SKILL.md`, deployed
+- **Selected artifacts.** Every file under `claude/agents/*.md` and every
+  file inside a selected `claude/skills/*` directory, deployed
   to the matching path under that config directory. A file is written only
   when its content differs from what is already there.
 - **MCP registration.** When the optional `codebase-memory-mcp` tool is
@@ -34,7 +40,7 @@ The tool is optional. When it is not on `PATH`, or is older than the version
 floor, the installer prints a notice with the install or upgrade command and
 continues. It skips the MCP registration, the agent tool grant, and the
 `~/.gsd/defaults.json` write described below. Skills, agents, the manifest, and
-the values file are installed as usual. Rerun the installer after installing
+the values file are installed as selected. Rerun the installer after installing
 the tool to add the skipped parts. The `claude` binary is still required.
 
 ## Agent tool grant (in place, same directory)
@@ -82,7 +88,8 @@ overwritten.
 
 ## Skill values file
 
-The installer also creates `~/.config/ai-dev/values.json` (directory `0700`,
+With `--profile siriusxm`, the installer also creates
+`~/.config/ai-dev/values.json` (directory `0700`,
 file `0600`). Skills read account and machine specific values from it at run
 time, so neither the repository nor the installed skills contain them. The
 known keys are listed in `VALUE_KEYS` in `install/values.js`.

@@ -61,7 +61,7 @@ function sha256(bytes) {
   return crypto.createHash('sha256').update(bytes).digest('hex');
 }
 
-/** @param {InitOptions} options @param {Runtime} runtime */
+/** @param {Pick<InitOptions, 'profile' | 'skills'>} options @param {Runtime} runtime */
 function selectSkills(options, runtime) {
   const defaults = [...catalog.general, ...(options.profile === 'siriusxm' ? catalog.siriusxm : [])];
   const optional = /** @type {Record<string, {profile: string, runtimes: string[]}>} */ (catalog.optional);

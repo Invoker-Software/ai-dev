@@ -9,6 +9,7 @@ const childProcess = require('node:child_process');
 
 require('./test-stubs.js');
 const { main } = require('./cli.js');
+const catalog = require('./profiles.json');
 
 function makeCfgDir() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-dev-test-'));
@@ -257,4 +258,52 @@ test('an unusable codebase-memory-mcp does not stop the install: files and manif
   assert.match(stdout, /not registered \(optional tool unavailable\)/);
   assert.doesNotMatch(stdout, /global defaults/);
   assert.strictEqual(fs.readFileSync(agent, 'utf8'), agentText);
+});
+
+/** @param {string} dir */
+const installedSkills = (dir) => fs.readdirSync(path.join(dir, 'skills')).sort();
+
+test('without options only the general profile is installed and no values file step runs', async (t) => {
+  const dir = makeCfgDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const { error, stdout } = await runMain([dir]);
+
+  assert.strictEqual(error, null);
+  assert.deepStrictEqual(installedSkills(dir), [...catalog.general].sort());
+  assert.ok(fs.existsSync(path.join(dir, 'agents', 'adhoc-executor.md')));
+  assert.doesNotMatch(stdout, /skill values/);
+  const manifest = JSON.parse(fs.readFileSync(manifestPath(dir), 'utf8'));
+  assert.ok(!manifest.artifacts.some((/** @type {string} */ a) => a.includes('sxm-')));
+});
+
+test('--profile siriusxm adds its skills and the values file; --skill adds an optional skill', async (t) => {
+  const dir = makeCfgDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const { error, stdout } = await runMain([
+    dir, '--profile', 'siriusxm', '--skill', 'spike-findings-x-quote',
+  ]);
+
+  assert.strictEqual(error, null);
+  assert.deepStrictEqual(
+    installedSkills(dir),
+    [...catalog.general, ...catalog.siriusxm, 'spike-findings-x-quote'].sort()
+  );
+  assert.match(stdout, /skill values/);
+});
+
+test('an unknown profile, an unknown skill, and a siriusxm skill under general are refused before any write', async (t) => {
+  const dir = makeCfgDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  for (const [args, message] of /** @type {[string[], RegExp][]} */ ([
+    [['--profile', 'other'], /Profile must be general or siriusxm/],
+    [['--skill', 'no-such-skill'], /Unknown optional skill/],
+    [['--skill', 'spike-findings-x-quote'], /requires --profile siriusxm/],
+  ])) {
+    const { error } = await runMain([dir, ...args]);
+    assert.match(String(error), message);
+    assert.deepStrictEqual(fs.readdirSync(dir), ['.claude.json']);
+  }
 });

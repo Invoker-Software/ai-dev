@@ -33,9 +33,10 @@ const AGENT_TOOLS_GRANT = 'mcp__codebase-memory-mcp__*';
  */
 
 /**
- * Parse CLI arguments: positional config directories plus a reserved --dry-run flag.
+ * Parse CLI arguments: positional config directories plus --profile, --skill
+ * and --dry-run.
  * @param {string[]} argv
- * @returns {{ values: { 'dry-run': boolean }, positionals: string[] }}
+ * @returns {{ values: { 'dry-run': boolean, profile: 'general' | 'siriusxm', skill: string[] }, positionals: string[] }}
  */
 function parseCliArgs(argv) {
   const parsed = parseArgs({
@@ -43,10 +44,16 @@ function parseCliArgs(argv) {
     allowPositionals: true,
     options: {
       'dry-run': { type: 'boolean', default: false },
+      profile: { type: 'string', default: 'general' },
+      skill: { type: 'string', multiple: true, default: [] },
     },
   });
+  const { profile, skill } = parsed.values;
+  if (profile !== 'general' && profile !== 'siriusxm') {
+    throw new Error('Profile must be general or siriusxm.');
+  }
   return {
-    values: { 'dry-run': Boolean(parsed.values['dry-run']) },
+    values: { 'dry-run': Boolean(parsed.values['dry-run']), profile, skill },
     positionals: parsed.positionals,
   };
 }
@@ -994,7 +1001,7 @@ async function main() {
 
   if (positionals.length === 0) {
     process.stderr.write(
-      'Usage: npx github:Invoker-Software/ai-dev <config-dir> [<config-dir> ...]\n' +
+      'Usage: npx github:Invoker-Software/ai-dev <config-dir> [<config-dir> ...] [options]\n' +
         '  Deploys the ai-dev skills and agents into each named Claude Code config\n' +
         "  directory (the value CLAUDE_CONFIG_DIR would point at), and registers the\n" +
         "  codebase-memory-mcp MCP server there via 'claude mcp add' when that\n" +
@@ -1002,16 +1009,25 @@ async function main() {
         '  Example (two profiles): npx github:Invoker-Software/ai-dev <path/to/first-config-dir> <path/to/second-config-dir>\n' +
         '  This installer indexes nothing: run the codebase-memory-setup skill once per repository you want indexed.\n' +
         '  Also writes/merges an agent_tools grant into ~/.gsd/defaults.json (or\n' +
-        '  $AI_DEV_GSD_DEFAULTS), and creates ~/.config/ai-dev/values.json, which\n' +
-        '  skills read for machine-specific values. These are the only writes\n' +
+        '  $AI_DEV_GSD_DEFAULTS). The siriusxm profile also creates\n' +
+        '  ~/.config/ai-dev/values.json, which its skills read for\n' +
+        '  machine-specific values. These are the only writes\n' +
         '  outside the config directories named above — see install/README.md.\n' +
         "  'ai-dev values [--dry-run]' updates only the values file.\n" +
+        '  --profile general|siriusxm  Default: general; siriusxm includes general.\n' +
+        '  --skill <name>              Include an optional skill (repeatable).\n' +
         '  --dry-run prints the full plan and writes nothing.\n'
     );
     process.exit(1);
   }
 
-  const artifacts = checkPrerequisites(positionals);
+  const skills = new Set(
+    require('./project.js').selectSkills({ profile: values.profile, skills: values.skill }, 'claude')
+  );
+  const artifacts = checkPrerequisites(positionals).filter(({ rel }) => {
+    const [kind, name] = rel.split(path.sep);
+    return kind !== 'skills' || skills.has(name);
+  });
   const claudeBin = resolveClaudeBin();
   const notice = codebaseMemoryNotice();
   if (notice) process.stderr.write(`${notice}\n`);
@@ -1073,7 +1089,8 @@ async function main() {
     console.log(`--- global defaults: ${gsdDefaultsPath} ---`);
     writeGsdDefaultsGrant(gsdDefaultsPath, dryRun);
   }
-  await require('./values.js').runValues(dryRun);
+  // Only siriusxm skills read the values file.
+  if (values.profile === 'siriusxm') await require('./values.js').runValues(dryRun);
 
   console.log(
     formatSummary({
