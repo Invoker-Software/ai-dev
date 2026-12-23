@@ -357,3 +357,49 @@ test('an x-* workspace gets skills, agents and manifests but no instruction file
   const again = setupProject(options(root, { profile: 'siriusxm', runtime: 'both' }));
   assert.equal(again.changes.length, 0);
 });
+
+test('an x-* workspace leaves an older managed block untouched and a later regular run updates it', (t) => {
+  const root = workspace(t);
+  setupProject(options(root));
+  const bytes = fs.readFileSync(path.join(root, 'CLAUDE.md'));
+  const hash = manifestOf(root, 'claude').instructionHash;
+  fs.symlinkSync(fixture(t), path.join(root, 'dev'));
+  const plan = setupProject(options(root, { profile: 'siriusxm' }));
+  assert.equal(plan.workspace, true);
+  assert.ok(fs.readFileSync(path.join(root, 'CLAUDE.md')).equals(bytes));
+  assert.equal(manifestOf(root, 'claude').instructionHash, hash);
+  assert.ok(fs.existsSync(path.join(root, '.claude/skills/aws-auth/SKILL.md')));
+  fs.unlinkSync(path.join(root, 'dev'));
+  setupProject(options(root, { profile: 'siriusxm' }));
+  const text = fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8');
+  assert.ok(text.includes('# SiriusXM project conventions'));
+  assert.equal(text.split('<!-- ai-dev:preferences:start -->').length, 2);
+});
+
+test('a workspace manifest with no block hash lets a later regular run add the block', (t) => {
+  const root = workspace(t);
+  fs.symlinkSync(fixture(t), path.join(root, 'dev'));
+  setupProject(options(root));
+  assert.equal(manifestOf(root, 'claude').instructionHash, null);
+  write(root, 'CLAUDE.md', '# Workspace rules\n');
+  fs.unlinkSync(path.join(root, 'dev'));
+  setupProject(options(root));
+  const text = fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8');
+  assert.ok(text.startsWith('# Workspace rules\n'));
+  assert.equal(text.split('<!-- ai-dev:preferences:start -->').length, 2);
+  assert.match(manifestOf(root, 'claude').instructionHash, /^[a-f0-9]{64}$/);
+});
+
+test('workspace detection needs both the x-* name and a dev symlink', (t) => {
+  const plain = workspace(t);
+  fs.mkdirSync(path.join(plain, 'dev'));
+  const linked = fixture(t);
+  fs.symlinkSync(fixture(t), path.join(linked, 'dev'));
+  for (const root of [plain, linked]) {
+    const before = logged().length;
+    const plan = setupProject(options(root));
+    assert.equal(plan.workspace, false);
+    assert.ok(fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8').includes('<!-- ai-dev:preferences:start -->'));
+    assert.equal(logged(before).filter(line => POINTER.test(line)).length, 0);
+  }
+});

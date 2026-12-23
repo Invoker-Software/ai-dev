@@ -87,6 +87,15 @@ Canonical preferences are authored in `rules/general.md` and
 block; its contents are managed by setup. Imported global instruction
 snapshots remain under `rules/claude/` and `rules/codex/` for reference.
 
+In an x-* workspace (the resolved project directory is named `x-*` and its
+`dev` entry is a symbolic link), setup installs skills, agents and the
+`.ai-dev` manifests but does not create or change `CLAUDE.md` or `AGENTS.md`,
+and prints a pointer to the `setup-x-workspace` skill, which writes the
+workspace instructions. A managed block left by an earlier setup stays in
+place unchanged. The manifest keeps the hash of the last block setup wrote,
+or null when it wrote none, so a later run in a regular repository can still
+update that block.
+
 Run the same command to update. An identical run writes nothing. Changing
 profiles removes obsolete owned files only when their hashes still match
 the prior installation; unrelated files remain. Each runtime is tracked

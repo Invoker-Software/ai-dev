@@ -185,7 +185,7 @@ function mergePreferences(current, block, previous) {
     throw new Error('Malformed ai-dev preferences markers. Repair the instruction file before setup.');
   }
   if (start === -1) {
-    if (previous && current) throw new Error('The managed preferences block was removed. Restore it before updating.');
+    if (previous && previous.instructionHash !== null && current) throw new Error('The managed preferences block was removed. Restore it before updating.');
     const separator = current ? (current.endsWith('\n\n') ? '' : current.endsWith('\n') ? '\n' : '\n\n') : '';
     return current + separator + block + '\n';
   }
