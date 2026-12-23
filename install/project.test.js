@@ -108,7 +108,9 @@ test('SiriusXM is additive and machine/ticket workflows require explicit selecti
     assert.ok(!fs.existsSync(path.join(root, '.claude/skills', name)));
   }
   assert.ok(fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8').includes('# SiriusXM project conventions'));
-  assert.ok(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8').includes('~/siriusxm/x-*'));
+  const agents = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8');
+  assert.ok(agents.includes('whose `dev` entry is a symlink to the real code repository'));
+  assert.ok(!agents.includes('~/siriusxm'));
   setupProject(options(root, { profile: 'siriusxm', runtime: 'both', skills: ['spike-findings-x-quote'] }));
   assert.ok(fs.existsSync(path.join(root, '.agents/skills/spike-findings-x-quote/references/resolver-term-storage-shape.md')));
 });
