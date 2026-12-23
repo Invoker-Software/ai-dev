@@ -315,3 +315,45 @@ test('the CLI initializes a project without Claude, codegraph, network checks, o
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /Profile must be/);
 });
+
+/** @param {import('node:test').TestContext} t @returns {string} */
+function workspace(t) {
+  const root = path.join(fixture(t), 'x-foo');
+  fs.mkdirSync(root);
+  return root;
+}
+
+/** @param {string} root @param {string} runtime */
+function manifestOf(root, runtime) {
+  return JSON.parse(fs.readFileSync(path.join(root, '.ai-dev', `${runtime}.json`), 'utf8'));
+}
+
+const POINTER = /^x-\* workspace: .*setup-x-workspace skill/;
+
+/** @param {number} from @returns {string[]} */
+function logged(from = 0) {
+  return /** @type {any} */ (console.log).mock.calls.slice(from).map((/** @type {any} */ call) => call.arguments[0]);
+}
+
+test('an x-* workspace gets skills, agents and manifests but no instruction files', (t) => {
+  const root = workspace(t);
+  fs.symlinkSync(fixture(t), path.join(root, 'dev'));
+  const before = logged().length;
+  const plan = setupProject(options(root, { profile: 'siriusxm', runtime: 'both' }));
+  assert.equal(plan.workspace, true);
+  assert.ok(!fs.existsSync(path.join(root, 'CLAUDE.md')));
+  assert.ok(!fs.existsSync(path.join(root, 'AGENTS.md')));
+  const expected = [...catalog.general, ...catalog.siriusxm].sort();
+  assert.deepEqual(fs.readdirSync(path.join(root, '.claude/skills')).sort(), expected);
+  assert.deepEqual(fs.readdirSync(path.join(root, '.agents/skills')).sort(),
+    expected.filter(name => !catalog.claudeOnly.includes(name)));
+  assert.ok(fs.existsSync(path.join(root, '.claude/agents/adhoc-investigator.md')));
+  for (const runtime of ['claude', 'codex']) {
+    const manifest = manifestOf(root, runtime);
+    assert.equal(manifest.version, 1);
+    assert.equal(manifest.instructionHash, null);
+  }
+  assert.equal(logged(before).filter(line => POINTER.test(line)).length, 1);
+  const again = setupProject(options(root, { profile: 'siriusxm', runtime: 'both' }));
+  assert.equal(again.changes.length, 0);
+});

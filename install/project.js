@@ -15,8 +15,9 @@ const HASH = /^[a-f0-9]{64}$/;
 
 /** @typedef {'claude' | 'codex'} Runtime */
 /** @typedef {{ project: string, profile: 'general' | 'siriusxm', runtime: Runtime | 'both', skills: string[], dryRun: boolean }} InitOptions */
-/** @typedef {{ version: number, profile: string, runtime: Runtime, skills: string[], files: Record<string, string>, instructionHash: string }} Manifest */
+/** @typedef {{ version: number, profile: string, runtime: Runtime, skills: string[], files: Record<string, string>, instructionHash: string | null }} Manifest */
 /** @typedef {{ rel: string, content: Buffer | null }} Change */
+// Manifest.instructionHash is the hash of the last managed block setup wrote; null when setup never wrote one.
 
 function initHelp() {
   return 'Usage: ai-dev init <existing-project> [options]\n' +
@@ -122,7 +123,7 @@ function readManifest(root, runtime) {
       !['general', 'siriusxm'].includes(data.profile) || !Array.isArray(data.skills) ||
       !data.skills.every((/** @type {unknown} */ name) => typeof name === 'string' && known.has(name)) ||
       !data.files || typeof data.files !== 'object' || Array.isArray(data.files) ||
-      typeof data.instructionHash !== 'string' || !HASH.test(data.instructionHash)) {
+      (data.instructionHash !== null && (typeof data.instructionHash !== 'string' || !HASH.test(data.instructionHash)))) {
     throw new Error(`Invalid ownership manifest: ${rel}`);
   }
   for (const [file, hash] of Object.entries(data.files)) {
@@ -135,6 +136,19 @@ function readManifest(root, runtime) {
     checkedPath(root, file);
   }
   return data;
+}
+
+/** An x-* workspace is a directory named x-* whose dev entry is a symbolic link to the code repository.
+ * @param {string} root
+ */
+function isWorkspace(root) {
+  if (!path.basename(root).startsWith('x-')) return false;
+  try {
+    return fs.lstatSync(path.join(root, 'dev')).isSymbolicLink();
+  } catch (err) {
+    if (/** @type {NodeJS.ErrnoException} */ (err).code === 'ENOENT') return false;
+    throw err;
+  }
 }
 
 /** @param {string} dir @returns {string[]} */
@@ -183,7 +197,7 @@ function mergePreferences(current, block, previous) {
 }
 
 /** Validate the entire plan before making any writes.
- * @param {InitOptions} options @returns {{ root: string, changes: Change[] }}
+ * @param {InitOptions} options @returns {{ root: string, changes: Change[], workspace: boolean }}
  */
 function planProject(options) {
   if (!['general', 'siriusxm'].includes(options.profile) || !['claude', 'codex', 'both'].includes(options.runtime)) {
@@ -191,6 +205,7 @@ function planProject(options) {
   }
   const root = fs.realpathSync(path.resolve(options.project));
   if (!fs.statSync(root).isDirectory()) throw new Error(`Expected project directory: ${root}`);
+  const workspace = isWorkspace(root);
   /** @type {Change[]} */
   const changes = [];
   const runtimes = options.runtime === 'both' ? /** @type {Runtime[]} */ (['claude', 'codex']) : [options.runtime];
@@ -233,22 +248,27 @@ function planProject(options) {
       }
       if (current || next) changes.push({ rel, content: next });
     }
-    const block = preferences(options, runtime);
-    const instruction = runtime === 'claude' ? 'CLAUDE.md' : 'AGENTS.md';
-    const currentRules = readProjectFile(root, instruction);
-    const merged = Buffer.from(mergePreferences(currentRules ? currentRules.toString('utf8') : '', block, previous));
-    if (!currentRules || !currentRules.equals(merged)) changes.push({ rel: instruction, content: merged });
+    /** @type {string | null} */
+    let instructionHash = previous ? previous.instructionHash : null;
+    if (!workspace) {
+      const block = preferences(options, runtime);
+      const instruction = runtime === 'claude' ? 'CLAUDE.md' : 'AGENTS.md';
+      const currentRules = readProjectFile(root, instruction);
+      const merged = Buffer.from(mergePreferences(currentRules ? currentRules.toString('utf8') : '', block, previous));
+      if (!currentRules || !currentRules.equals(merged)) changes.push({ rel: instruction, content: merged });
+      instructionHash = sha256(block);
+    }
     const manifest = {
       version: 1, profile: options.profile, runtime, skills,
       files: Object.fromEntries([...desired].sort(([a], [b]) => a.localeCompare(b)).map(([rel, bytes]) => [rel, sha256(bytes)])),
-      instructionHash: sha256(block),
+      instructionHash,
     };
     const manifestRel = `.ai-dev/${runtime}.json`;
     const bytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n');
     const currentManifest = readProjectFile(root, manifestRel);
     if (!currentManifest || !currentManifest.equals(bytes)) changes.push({ rel: manifestRel, content: bytes });
   }
-  return { root, changes };
+  return { root, changes, workspace };
 }
 
 /** @param {InitOptions} options */
@@ -265,6 +285,9 @@ function setupProject(options) {
     }
   }
   console.log(`${options.dryRun ? 'Dry run' : 'Configured'}: ${plan.root} (${options.profile}, ${options.runtime}); ${plan.changes.length} file changes.`);
+  if (plan.workspace) {
+    console.log('x-* workspace: no preferences block written. Run the setup-x-workspace skill to write the workspace instructions.');
+  }
   return plan;
 }
 
